@@ -78,13 +78,8 @@ app.get("/api/health", async (c) => {
     server: true,
   };
 
-  // Check Ollama
-  try {
-    const res = await fetch(`${config.ollama.baseUrl}/api/tags`);
-    checks.ollama = res.ok;
-  } catch {
-    checks.ollama = false;
-  }
+  // Check OpenRouter
+  checks.openrouter = !!config.openrouter.apiKey;
 
   // Check Obsidian vault
   checks.obsidian = await isVaultReady();

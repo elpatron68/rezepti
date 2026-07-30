@@ -1,0 +1,38 @@
+services:
+  rezepti:
+    build: .
+    container_name: rezepti
+    restart: unless-stopped
+    ports:
+      - "${REZEPTI_PORT:-3000}:3000"
+    environment:
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-google/gemini-2.5-flash}
+      OPENROUTER_VISION_MODEL: ${OPENROUTER_VISION_MODEL:-google/gemini-2.5-flash}
+      OBSIDIAN_VAULT_PATH: /vault
+      OBSIDIAN_RECIPES_FOLDER: ${OBSIDIAN_RECIPES_FOLDER:-Rezepte}
+      PORT: "3000"
+    volumes:
+      - ${OBSIDIAN_HOST_PATH:-./obsidian-vault}:/vault
+    depends_on:
+      - syncthing
+
+  syncthing:
+    image: lscr.io/linuxserver/syncthing:latest
+    container_name: rezepti-syncthing
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - syncthing-config:/config
+      - ${OBSIDIAN_HOST_PATH:-./obsidian-vault}:/data1
+    ports:
+      - "${SYNCTHING_UI_PORT:-8384}:8384"
+      - "${SYNCTHING_SYNC_PORT:-22000}:22000/tcp"
+      - "${SYNCTHING_SYNC_PORT:-22000}:22000/udp"
+      - "21027:21027/udp"
+
+volumes:
+  syncthing-config:

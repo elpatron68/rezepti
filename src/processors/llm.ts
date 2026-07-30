@@ -1,8 +1,7 @@
-import { Ollama } from "ollama";
 import { config } from "../config.js";
 import { RecipeDataSchema, type RecipeData } from "../types.js";
 
-const ollama = new Ollama({ host: config.ollama.baseUrl });
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 const SYSTEM_PROMPT = `Du bist ein Rezept-Extraktor. Deine Aufgabe:
 
@@ -24,30 +23,96 @@ Antworte NUR mit dem JSON-Objekt, kein zusätzlicher Text.`;
 
 function buildRecipeJsonSchema() {
   return {
-    type: "object" as const,
-    properties: {
-      name: { type: "string" as const },
-      duration: { type: "string" as const, enum: ["kurz", "mittel", "lang"] },
-      tags: { type: "array" as const, items: { type: "string" as const } },
-      imageUrl: { type: "string" as const },
-      calories: { type: "number" as const },
-      emoji: { type: "string" as const },
-      servings: { type: "string" as const },
-      ingredients: {
-        type: "array" as const,
-        items: { type: "string" as const },
+    name: "recipe",
+    strict: false,
+    schema: {
+      type: "object",
+      properties: {
+        name: { type: "string" },
+        duration: { type: "string", enum: ["kurz", "mittel", "lang"] },
+        tags: { type: "array", items: { type: "string" } },
+        imageUrl: { type: "string" },
+        calories: { type: "number" },
+        emoji: { type: "string" },
+        servings: { type: "string" },
+        ingredients: {
+          type: "array",
+          items: { type: "string" },
+        },
+        steps: { type: "array", items: { type: "string" } },
       },
-      steps: { type: "array" as const, items: { type: "string" as const } },
+      required: [
+        "name",
+        "duration",
+        "tags",
+        "emoji",
+        "ingredients",
+        "steps",
+      ],
+      additionalProperties: false,
     },
-    required: [
-      "name",
-      "duration",
-      "tags",
-      "emoji",
-      "ingredients",
-      "steps",
-    ],
   };
+}
+
+type ChatContent =
+  | string
+  | Array<
+      | { type: "text"; text: string }
+      | { type: "image_url"; image_url: { url: string } }
+    >;
+
+interface ChatMessage {
+  role: "system" | "user" | "assistant";
+  content: ChatContent;
+}
+
+async function chatCompletion(
+  model: string,
+  messages: ChatMessage[]
+): Promise<unknown> {
+  if (!config.openrouter.apiKey) {
+    throw new Error(
+      "OPENROUTER_API_KEY nicht gesetzt. Bitte in .env konfigurieren."
+    );
+  }
+
+  const response = await fetch(OPENROUTER_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${config.openrouter.apiKey}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://github.com/keno303/rezepti",
+      "X-Title": "Rezepti",
+    },
+    body: JSON.stringify({
+      model,
+      messages,
+      temperature: 0.3,
+      max_tokens: 4096,
+      response_format: {
+        type: "json_schema",
+        json_schema: buildRecipeJsonSchema(),
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(
+      `OpenRouter-Fehler (${response.status}): ${errText.slice(0, 500)}`
+    );
+  }
+
+  const data = (await response.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+
+  const content = data.choices?.[0]?.message?.content;
+  if (!content) {
+    throw new Error("OpenRouter: Leere Antwort vom Modell");
+  }
+
+  return JSON.parse(content);
 }
 
 export async function extractRecipeFromText(
@@ -56,22 +121,11 @@ export async function extractRecipeFromText(
 ): Promise<RecipeData> {
   const prompt = `Extrahiere das Rezept aus folgendem Inhalt:\n\n${text.slice(0, 8000)}`;
 
-  const response = await ollama.chat({
-    model: config.ollama.textModel,
-    messages: [
-      { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: prompt },
-    ],
-    format: buildRecipeJsonSchema(),
-    options: {
-      temperature: 0.3,
-      num_predict: 4096,
-    },
-  });
+  const raw = (await chatCompletion(config.openrouter.model, [
+    { role: "system", content: SYSTEM_PROMPT },
+    { role: "user", content: prompt },
+  ])) as Record<string, unknown>;
 
-  const raw = JSON.parse(response.message.content);
-
-  // Apply existing image if LLM didn't provide one
   if (!raw.imageUrl && existingImageUrl) {
     raw.imageUrl = existingImageUrl;
   }
@@ -83,33 +137,21 @@ export async function extractRecipeFromImage(
   imageUrl: string,
   additionalText?: string
 ): Promise<RecipeData> {
-  // Download image first, then send as base64
-  const imageResponse = await fetch(imageUrl);
-  const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
-  const base64Image = imageBuffer.toString("base64");
-
   const prompt = additionalText
     ? `Extrahiere das Rezept aus diesem Bild. Zusätzlicher Kontext:\n${additionalText}`
     : "Extrahiere das Rezept aus diesem Bild.";
 
-  const response = await ollama.chat({
-    model: config.ollama.visionModel,
-    messages: [
-      { role: "system", content: SYSTEM_PROMPT },
-      {
-        role: "user",
-        content: prompt,
-        images: [base64Image],
-      },
-    ],
-    format: buildRecipeJsonSchema(),
-    options: {
-      temperature: 0.3,
-      num_predict: 4096,
+  const raw = (await chatCompletion(config.openrouter.visionModel, [
+    { role: "system", content: SYSTEM_PROMPT },
+    {
+      role: "user",
+      content: [
+        { type: "text", text: prompt },
+        { type: "image_url", image_url: { url: imageUrl } },
+      ],
     },
-  });
+  ])) as Record<string, unknown>;
 
-  const raw = JSON.parse(response.message.content);
   if (!raw.imageUrl) {
     raw.imageUrl = imageUrl;
   }
@@ -126,22 +168,11 @@ export async function refineRecipe(
 ): Promise<RecipeData> {
   const prompt = `Übersetze und verfeinere dieses Rezept ins Deutsche. Konvertiere alle Einheiten ins metrische System. Schätze Kalorien. Wähle ein Emoji und Tags.\n\nRezept-Daten:\n${JSON.stringify(partial, null, 2)}`;
 
-  const response = await ollama.chat({
-    model: config.ollama.textModel,
-    messages: [
-      { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: prompt },
-    ],
-    format: buildRecipeJsonSchema(),
-    options: {
-      temperature: 0.3,
-      num_predict: 4096,
-    },
-  });
+  const raw = (await chatCompletion(config.openrouter.model, [
+    { role: "system", content: SYSTEM_PROMPT },
+    { role: "user", content: prompt },
+  ])) as Record<string, unknown>;
 
-  const raw = JSON.parse(response.message.content);
-
-  // Preserve image URL from partial data
   if (!raw.imageUrl && partial.imageUrl) {
     raw.imageUrl = partial.imageUrl;
   }

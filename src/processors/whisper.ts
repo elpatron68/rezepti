@@ -39,13 +39,15 @@ export async function transcribeAudio(
   }
 
   // Find the whisper model path
-  const modelDir = join(
-    process.env.HOME || "/Users",
-    ".cache",
-    "whisper-cpp",
-    "models"
-  );
-  const modelPath = join(modelDir, "ggml-large-v3-turbo.bin");
+  const modelPath =
+    process.env.WHISPER_MODEL_PATH ||
+    join(
+      process.env.HOME || "/root",
+      ".cache",
+      "whisper-cpp",
+      "models",
+      "ggml-large-v3-turbo.bin"
+    );
 
   if (!existsSync(modelPath)) {
     throw new Error(

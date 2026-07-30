@@ -4,13 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Rezepti is a TypeScript web service that extracts recipes from URLs (YouTube, Instagram, TikTok, web pages) and exports them as Markdown notes to a local Obsidian vault. Recipes are processed and output in German. It uses local Ollama LLM models for extraction/translation, with fallback paths through schema.org parsing, audio transcription, and vision models. No Obsidian Sync or API is required; vault sync is external (e.g. Syncthing).
+Rezepti is a TypeScript web service that extracts recipes from URLs (YouTube, Instagram, TikTok, web pages) and exports them as Markdown notes to a local Obsidian vault. Recipes are processed and output in German. It uses OpenRouter LLMs for extraction/translation, with fallback paths through schema.org parsing, audio transcription, and vision models. No Obsidian Sync or API is required; vault sync is external (e.g. Syncthing via Docker Compose).
 
 ## Commands
 
 - `npm run dev` — Start dev server with hot reload (tsx watch)
-- `npm start` — Start production server
+- `npm run build` — Compile TypeScript to `dist/`
+- `npm start` — Start production server (`node dist/index.js`)
 - `npx tsc` — Type-check (noEmit, strict mode)
+- `docker compose up -d --build` — Run Rezepti + Syncthing
 
 No test suite exists.
 
@@ -26,9 +28,9 @@ The server (`src/index.ts`) exposes `GET /api/extract?url=...` which streams pro
 - `src/pipeline.ts` — Orchestrator that routes through the extraction workflow
 - `src/classifier.ts` — Determines URL source type (youtube/instagram/tiktok/web)
 - `src/fetchers/` — Source-specific content downloaders (web.ts uses cheerio; others use yt-dlp)
-- `src/processors/llm.ts` — Ollama integration for recipe extraction and refinement
+- `src/processors/llm.ts` — OpenRouter integration for recipe extraction and refinement
 - `src/processors/schema-org.ts` — Fast path: parses schema.org/Recipe JSON-LD
-- `src/processors/whisper.ts` — Audio transcription via whisper-cpp CLI
+- `src/processors/whisper.ts` — Audio transcription via whisper-cpp CLI (optional)
 - `src/obsidian.ts` — Writes Markdown recipe notes into the local Obsidian vault
 - `src/types.ts` — Core types and Zod schemas (RecipeData, ContentBundle, SchemaOrgRecipe)
 
@@ -40,15 +42,17 @@ The server (`src/index.ts`) exposes `GET /api/extract?url=...` which streams pro
 
 **Frontend:** Single-page vanilla JS app (`public/index.html`) with Tailwind CSS CDN, no build step.
 
+**Docker:** `Dockerfile` + `docker-compose.yml` run Rezepti and Syncthing. Both mount `OBSIDIAN_HOST_PATH` (Rezepti at `/vault`, Syncthing at `/data1`).
+
 ## External CLI Dependencies
 
-These must be installed on the host: `yt-dlp`, `ffmpeg`, `whisper-cpp`, `ollama`
+These must be installed on the host (or are provided in the Docker image): `yt-dlp`, `ffmpeg`. Optional: `whisper-cpp`.
 
-Whisper model path: `~/.cache/whisper-cpp/models/ggml-large-v3-turbo.bin`
+Whisper model path: `WHISPER_MODEL_PATH` or `~/.cache/whisper-cpp/models/ggml-large-v3-turbo.bin`
 
 ## Configuration
 
-Copy `.env.example` to `.env`. Required: `OBSIDIAN_VAULT_PATH` (optional `OBSIDIAN_RECIPES_FOLDER`, default `Rezepte`), Ollama running locally.
+Copy `.env.example` to `.env`. Required: `OPENROUTER_API_KEY`. For local runs also `OBSIDIAN_VAULT_PATH`; for Docker use `OBSIDIAN_HOST_PATH`. Default model: `google/gemini-2.5-flash`.
 
 ## Conventions
 
