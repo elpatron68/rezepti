@@ -38,9 +38,8 @@ COPY --from=build /app/dist ./dist
 COPY package.json ./
 COPY public ./public
 
-RUN mkdir -p /vault /tmp/rezepti && chown -R node:node /vault /tmp/rezepti /app
+RUN mkdir -p /vault /tmp/rezepti && chmod 777 /tmp/rezepti
 
-USER node
 EXPOSE 3000
 
 CMD ["node", "dist/index.js"]

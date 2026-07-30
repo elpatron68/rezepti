@@ -55,9 +55,16 @@ docker compose up -d --build
 ```
 
 - Rezepti: [http://localhost:3000](http://localhost:3000)
-- Syncthing-UI: [http://localhost:8384](http://localhost:8384) — Ordner `/data1` freigeben (das ist dein Vault)
 
-Rezepti und Syncthing nutzen denselben Host-Ordner (`OBSIDIAN_HOST_PATH`).
+`OBSIDIAN_HOST_PATH` sollte auf deinen bestehenden Obsidian-/Syncthing-Ordner zeigen. Läuft Syncthing schon auf dem Host, brauchst du den Compose-Service nicht.
+
+Optionaler Syncthing-Container (nur wenn kein Host-Syncthing Port 8384 belegt):
+
+```bash
+docker compose --profile syncthing up -d
+```
+
+Dann UI unter [http://localhost:8384](http://localhost:8384), Ordner `/data1` freigeben.
 
 ## Installation ohne Docker
 
@@ -181,7 +188,16 @@ docker compose up -d --build
 ```
 
 - Rezepti: [http://localhost:3000](http://localhost:3000)
-- Syncthing UI: [http://localhost:8384](http://localhost:8384) — share folder `/data1` (your vault)
+
+Point `OBSIDIAN_HOST_PATH` at your existing Obsidian/Syncthing folder. If Syncthing already runs on the host, skip the Compose Syncthing service.
+
+Optional Syncthing container (only if host Syncthing is not using port 8384):
+
+```bash
+docker compose --profile syncthing up -d
+```
+
+Then open [http://localhost:8384](http://localhost:8384) and share `/data1`.
 
 ## Installation without Docker
 

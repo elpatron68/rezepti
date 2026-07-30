@@ -3,6 +3,8 @@ services:
     build: .
     container_name: rezepti
     restart: unless-stopped
+    # Rootless Docker: Host-User == Container-UID 0
+    user: "0:0"
     ports:
       - "${REZEPTI_PORT:-3000}:3000"
     environment:
@@ -13,11 +15,12 @@ services:
       OBSIDIAN_RECIPES_FOLDER: ${OBSIDIAN_RECIPES_FOLDER:-Rezepte}
       PORT: "3000"
     volumes:
-      - ${OBSIDIAN_HOST_PATH:-./obsidian-vault}:/vault
-    depends_on:
-      - syncthing
+      - ${OBSIDIAN_HOST_PATH:-./obsidian-vault}:/vault:z
 
+  # Optional — nur starten, wenn kein Host-Syncthing läuft:
+  #   docker compose --profile syncthing up -d
   syncthing:
+    profiles: ["syncthing"]
     image: lscr.io/linuxserver/syncthing:latest
     container_name: rezepti-syncthing
     restart: unless-stopped
@@ -27,7 +30,7 @@ services:
       TZ: ${TZ:-Europe/Berlin}
     volumes:
       - syncthing-config:/config
-      - ${OBSIDIAN_HOST_PATH:-./obsidian-vault}:/data1
+      - ${OBSIDIAN_HOST_PATH:-./obsidian-vault}:/data1:z
     ports:
       - "${SYNCTHING_UI_PORT:-8384}:8384"
       - "${SYNCTHING_SYNC_PORT:-22000}:22000/tcp"
