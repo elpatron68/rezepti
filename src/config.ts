@@ -13,5 +13,9 @@ export const config = {
     model: openrouterModel,
     visionModel: process.env.OPENROUTER_VISION_MODEL || openrouterModel,
   },
+  ytdlp: {
+    /** http(s):// or socks5:// proxy for yt-dlp (YouTube/Instagram/TikTok) */
+    proxy: process.env.YTDLP_PROXY || "",
+  },
   port: parseInt(process.env.PORT || "3000", 10),
 } as const;

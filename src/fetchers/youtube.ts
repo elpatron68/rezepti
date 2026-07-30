@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
 import type { ContentBundle } from "../types.js";
+import { ytdlpArgs } from "./ytdlp.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -16,11 +17,11 @@ export async function fetchYouTube(
   tempDir: string
 ): Promise<ContentBundle> {
   // Step 1: Get metadata + thumbnail + subtitles
-  const { stdout: infoJson } = await execFileAsync("yt-dlp", [
-    "--dump-json",
-    "--no-download",
-    url,
-  ], { timeout: 30_000 });
+  const { stdout: infoJson } = await execFileAsync(
+    "yt-dlp",
+    ytdlpArgs("--dump-json", "--no-download", url),
+    { timeout: 30_000 }
+  );
 
   const info = JSON.parse(infoJson);
   const title = info.title || "";
@@ -30,15 +31,22 @@ export async function fetchYouTube(
   // Step 2: Try to download subtitles
   let subtitles: string | undefined;
   try {
-    await execFileAsync("yt-dlp", [
-      "--write-subs",
-      "--write-auto-subs",
-      "--sub-lang", "de,en",
-      "--sub-format", "vtt",
-      "--skip-download",
-      "-o", join(tempDir, "subs"),
-      url,
-    ], { timeout: 30_000 });
+    await execFileAsync(
+      "yt-dlp",
+      ytdlpArgs(
+        "--write-subs",
+        "--write-auto-subs",
+        "--sub-lang",
+        "de,en",
+        "--sub-format",
+        "vtt",
+        "--skip-download",
+        "-o",
+        join(tempDir, "subs"),
+        url
+      ),
+      { timeout: 30_000 }
+    );
 
     // Find downloaded subtitle file
     const files = await readdir(tempDir);
@@ -56,12 +64,11 @@ export async function fetchYouTube(
   if (!subtitles) {
     try {
       const outPath = join(tempDir, "audio.m4a");
-      await execFileAsync("yt-dlp", [
-        "-x",
-        "--audio-format", "m4a",
-        "-o", outPath,
-        url,
-      ], { timeout: 120_000 });
+      await execFileAsync(
+        "yt-dlp",
+        ytdlpArgs("-x", "--audio-format", "m4a", "-o", outPath, url),
+        { timeout: 120_000 }
+      );
 
       if (existsSync(outPath)) {
         audioPath = outPath;

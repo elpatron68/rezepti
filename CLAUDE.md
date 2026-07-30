@@ -27,7 +27,7 @@ The server (`src/index.ts`) exposes `GET /api/extract?url=...` which streams pro
 **Key modules:**
 - `src/pipeline.ts` — Orchestrator that routes through the extraction workflow
 - `src/classifier.ts` — Determines URL source type (youtube/instagram/tiktok/web)
-- `src/fetchers/` — Source-specific content downloaders (web.ts uses cheerio; others use yt-dlp)
+- `src/fetchers/` — Source-specific content downloaders (web.ts uses cheerio; others use yt-dlp via `ytdlp.ts` helper with optional proxy)
 - `src/processors/llm.ts` — OpenRouter integration for recipe extraction and refinement
 - `src/processors/schema-org.ts` — Fast path: parses schema.org/Recipe JSON-LD
 - `src/processors/whisper.ts` — Audio transcription via whisper-cpp CLI (optional)
@@ -52,7 +52,7 @@ Whisper model path: `WHISPER_MODEL_PATH` or `~/.cache/whisper-cpp/models/ggml-la
 
 ## Configuration
 
-Copy `.env.example` to `.env`. Required: `OPENROUTER_API_KEY`, `TS_AUTHKEY` (for Docker). For local runs also `OBSIDIAN_VAULT_PATH`; for Docker use `OBSIDIAN_HOST_PATH`. Default model: `google/gemini-2.5-flash`.
+Copy `.env.example` to `.env`. Required: `OPENROUTER_API_KEY`, `TS_AUTHKEY` (for Docker). For local runs also `OBSIDIAN_VAULT_PATH`; for Docker use `OBSIDIAN_HOST_PATH`. Optional `YTDLP_PROXY` for yt-dlp on blocked VPS IPs. Default model: `google/gemini-2.5-flash`.
 
 ## Conventions
 

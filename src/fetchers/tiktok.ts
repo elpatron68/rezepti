@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { ContentBundle } from "../types.js";
+import { ytdlpArgs } from "./ytdlp.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -16,12 +17,17 @@ export async function fetchTikTok(
   const outTemplate = join(tempDir, "tiktok");
 
   try {
-    await execFileAsync("yt-dlp", [
-      "--write-info-json",
-      "--write-thumbnail",
-      "-o", outTemplate,
-      url,
-    ], { timeout: 60_000 });
+    await execFileAsync(
+      "yt-dlp",
+      ytdlpArgs(
+        "--write-info-json",
+        "--write-thumbnail",
+        "-o",
+        outTemplate,
+        url
+      ),
+      { timeout: 60_000 }
+    );
   } catch {
     // yt-dlp may partially succeed
   }

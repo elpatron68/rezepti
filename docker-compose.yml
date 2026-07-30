@@ -34,6 +34,7 @@ services:
       OPENROUTER_VISION_MODEL: ${OPENROUTER_VISION_MODEL:-google/gemini-2.5-flash}
       OBSIDIAN_VAULT_PATH: /vault
       OBSIDIAN_RECIPES_FOLDER: ${OBSIDIAN_RECIPES_FOLDER:-Rezepte}
+      YTDLP_PROXY: ${YTDLP_PROXY:-}
       PORT: "3000"
     volumes:
       - ${OBSIDIAN_HOST_PATH:-./obsidian-vault}:/vault:z

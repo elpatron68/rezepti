@@ -84,6 +84,8 @@ OPENROUTER_API_KEY=sk-or-v1-...
 OBSIDIAN_HOST_PATH=/pfad/zu/deinem/obsidian-vault
 TS_AUTHKEY=tskey-auth-...
 TS_HOSTNAME=rezepti
+# Optional auf VPS, wenn YouTube die Server-IP blockiert:
+# YTDLP_PROXY=socks5://user:pass@proxy-host:1080
 ```
 
 ```bash
@@ -157,7 +159,7 @@ Prüft Server, OpenRouter-Key und Obsidian-Vault.
 - **Runtime:** Node.js + TypeScript (ESM)
 - **Server:** [Hono](https://hono.dev/)
 - **LLM:** [OpenRouter](https://openrouter.ai/) (Default: `google/gemini-2.5-flash`)
-- **Download:** [yt-dlp](https://github.com/yt-dlp/yt-dlp) + [ffmpeg](https://ffmpeg.org/)
+- **Download:** [yt-dlp](https://github.com/yt-dlp/yt-dlp) + [ffmpeg](https://ffmpeg.org/) (optional `YTDLP_PROXY` für VPS)
 - **Transkription:** [whisper-cpp](https://github.com/ggerganov/whisper.cpp) (optional)
 - **HTML-Parsing:** [cheerio](https://cheerio.js.org/)
 - **Validierung:** [Zod](https://zod.dev/)
@@ -258,6 +260,8 @@ OPENROUTER_API_KEY=sk-or-v1-...
 OBSIDIAN_HOST_PATH=/path/to/your/obsidian-vault
 TS_AUTHKEY=tskey-auth-...
 TS_HOSTNAME=rezepti
+# Optional on a VPS when YouTube blocks the server IP:
+# YTDLP_PROXY=socks5://user:pass@proxy-host:1080
 ```
 
 ```bash
@@ -327,7 +331,7 @@ Checks server, OpenRouter key, and Obsidian vault.
 - **Runtime:** Node.js + TypeScript (ESM)
 - **Server:** [Hono](https://hono.dev/)
 - **LLM:** [OpenRouter](https://openrouter.ai/) (default: `google/gemini-2.5-flash`)
-- **Download:** [yt-dlp](https://github.com/yt-dlp/yt-dlp) + [ffmpeg](https://ffmpeg.org/)
+- **Download:** [yt-dlp](https://github.com/yt-dlp/yt-dlp) + [ffmpeg](https://ffmpeg.org/) (optional `YTDLP_PROXY` für VPS)
 - **Transcription:** [whisper-cpp](https://github.com/ggerganov/whisper.cpp) (optional)
 - **HTML parsing:** [cheerio](https://cheerio.js.org/)
 - **Validation:** [Zod](https://zod.dev/)

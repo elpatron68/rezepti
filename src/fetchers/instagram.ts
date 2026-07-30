@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
 import type { ContentBundle } from "../types.js";
+import { ytdlpArgs } from "./ytdlp.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -18,12 +19,17 @@ export async function fetchInstagram(
   const outTemplate = join(tempDir, "insta");
 
   try {
-    await execFileAsync("yt-dlp", [
-      "--write-info-json",
-      "--write-thumbnail",
-      "-o", outTemplate,
-      url,
-    ], { timeout: 60_000 });
+    await execFileAsync(
+      "yt-dlp",
+      ytdlpArgs(
+        "--write-info-json",
+        "--write-thumbnail",
+        "-o",
+        outTemplate,
+        url
+      ),
+      { timeout: 60_000 }
+    );
   } catch {
     // Sometimes yt-dlp fails for Instagram but still writes info.json
   }
