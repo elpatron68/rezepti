@@ -57,7 +57,7 @@ services:
       - "${SYNCTHING_UI_PORT:-8384}:8384"
       - "${SYNCTHING_SYNC_PORT:-22000}:22000/tcp"
       - "${SYNCTHING_SYNC_PORT:-22000}:22000/udp"
-      - "21027:21027/udp"
+      - "${SYNCTHING_DISCOVERY_PORT:-21027}:21027/udp"
 
 volumes:
   syncthing-config:
