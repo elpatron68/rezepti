@@ -1,0 +1,12 @@
+---
+description: Coding conventions for Rezepti TypeScript codebase
+alwaysApply: true
+---
+
+# Conventions
+
+- ES modules throughout — use `.js` extensions in imports for ESM compatibility
+- German for user-facing content and recipe output; English for code
+- Validate all recipe output with Zod (`RecipeDataSchema` in `types.ts`)
+- Async/await for all async operations
+- No barrel exports — import modules directly

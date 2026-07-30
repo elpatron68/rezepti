@@ -1,0 +1,27 @@
+---
+description: Commands, CLI dependencies, and configuration for Rezepti
+alwaysApply: true
+---
+
+# Dev Workflow
+
+## Commands
+
+- `npm run dev` — dev server with hot reload (tsx watch)
+- `npm start` — production server
+- `npx tsc` — type-check (noEmit, strict)
+- `npx tsx scripts/create-db.ts` — create Notion database
+- `npx tsx scripts/check-db.ts` — inspect Notion schema
+- `npx tsx scripts/fix-db.ts` — fix Notion properties
+
+No test suite.
+
+## External CLI dependencies
+
+Required on host: `yt-dlp`, `ffmpeg`, `whisper-cpp`, `ollama`
+
+Whisper model: `~/.cache/whisper-cpp/models/ggml-large-v3-turbo.bin`
+
+## Configuration
+
+Copy `.env.example` → `.env`. Required: `NOTION_TOKEN`, `NOTION_PARENT_PAGE_ID` (or `NOTION_DATABASE_ID`), Ollama running locally.

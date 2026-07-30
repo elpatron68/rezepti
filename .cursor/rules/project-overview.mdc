@@ -1,0 +1,35 @@
+---
+description: Rezepti project overview, architecture, and extraction pipeline
+alwaysApply: true
+---
+
+# Rezepti Overview
+
+TypeScript web service that extracts recipes from URLs (YouTube, Instagram, TikTok, web) and exports them to Notion. Recipe output is German. Uses local Ollama LLMs, with fallbacks via schema.org, whisper transcription, and vision models.
+
+## Architecture
+
+Request flow: HTTP → Pipeline → Classifier → Fetcher → Processor → Notion export
+
+- `GET /api/extract?url=...` streams progress via SSE
+- SSE stages: classifying → fetching → transcribing → analyzing_image → extracting → exporting → done/error
+
+## Key modules
+
+- `src/pipeline.ts` — orchestrator
+- `src/classifier.ts` — URL source type
+- `src/fetchers/` — downloaders (web: cheerio; video: yt-dlp)
+- `src/processors/llm.ts` — Ollama extraction/refinement
+- `src/processors/schema-org.ts` — schema.org/Recipe JSON-LD fast path
+- `src/processors/whisper.ts` — whisper-cpp transcription
+- `src/notion.ts` — Notion page creation
+- `src/types.ts` — Zod schemas (`RecipeData`, `ContentBundle`, `SchemaOrgRecipe`)
+
+## Extraction order
+
+1. schema.org/Recipe JSON-LD (web only)
+2. LLM from subtitles or page text
+3. whisper-cpp audio → LLM
+4. Vision model on images (fallback)
+
+Frontend: vanilla JS SPA in `public/index.html` (Tailwind CDN, no build step).
