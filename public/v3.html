@@ -164,12 +164,12 @@
       border: 1px solid #A6928015;
     }
 
-    /* Notion button */
-    .notion-btn {
+    /* Obsidian button */
+    .obsidian-btn {
       background: #1C1917;
       transition: all 0.6s ease;
     }
-    .notion-btn:hover {
+    .obsidian-btn:hover {
       background: #2C2520;
     }
 
@@ -253,7 +253,7 @@
 
       <!-- Subtitle — restrained -->
       <p class="zen-appear delay-3 font-body text-stone text-base font-light leading-relaxed max-w-sm mb-20">
-        Eine URL eingeben. Das Rezept wird extrahiert und in Notion gespeichert. YouTube, Instagram, TikTok oder jede Webseite.
+        Eine URL eingeben. Das Rezept wird extrahiert und in Obsidian gespeichert. YouTube, Instagram, TikTok oder jede Webseite.
       </p>
 
       <!-- Input form — writing on paper -->
@@ -359,17 +359,16 @@
           <ol id="recipe-steps" class="space-y-4 text-ink/70 font-light text-[15px] leading-relaxed list-none"></ol>
         </div>
 
-        <!-- Notion link -->
-        <div id="notion-link" class="hidden">
+        <!-- Obsidian link -->
+        <div id="obsidian-link" class="hidden">
           <div class="hairline mb-8"></div>
           <a
-            id="notion-url"
+            id="obsidian-url"
             href="#"
-            target="_blank"
-            class="notion-btn inline-flex items-center gap-3 px-6 py-3 text-rice text-sm font-light tracking-wide"
+            class="obsidian-btn inline-flex items-center gap-3 px-6 py-3 text-rice text-sm font-light tracking-wide"
             style="border-radius: 2px;"
           >
-            In Notion ansehen
+            In Obsidian ansehen
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
               <polyline points="12 5 19 12 12 19"></polyline>
@@ -468,8 +467,8 @@
       const stepList = document.getElementById('recipe-steps');
       stepList.innerHTML = '';
       recipe.steps.forEach(step => { const li = document.createElement('li'); li.textContent = step; stepList.appendChild(li); });
-      const notionLink = document.getElementById('notion-link');
-      if (data.notionUrl) { notionLink.classList.remove('hidden'); document.getElementById('notion-url').href = data.notionUrl; } else { notionLink.classList.add('hidden'); }
+      const obsidianLink = document.getElementById('obsidian-link');
+      if (data.obsidianUrl) { obsidianLink.classList.remove('hidden'); document.getElementById('obsidian-url').href = data.obsidianUrl; } else { obsidianLink.classList.add('hidden'); }
     }
   </script>
 </body>

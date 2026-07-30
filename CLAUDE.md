@@ -4,22 +4,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Rezepti is a TypeScript web service that extracts recipes from URLs (YouTube, Instagram, TikTok, web pages) and exports them to Notion. Recipes are processed and output in German. It uses local Ollama LLM models for extraction/translation, with fallback paths through schema.org parsing, audio transcription, and vision models.
+Rezepti is a TypeScript web service that extracts recipes from URLs (YouTube, Instagram, TikTok, web pages) and exports them as Markdown notes to a local Obsidian vault. Recipes are processed and output in German. It uses local Ollama LLM models for extraction/translation, with fallback paths through schema.org parsing, audio transcription, and vision models. No Obsidian Sync or API is required; vault sync is external (e.g. Syncthing).
 
 ## Commands
 
 - `npm run dev` — Start dev server with hot reload (tsx watch)
 - `npm start` — Start production server
 - `npx tsc` — Type-check (noEmit, strict mode)
-- `npx tsx scripts/create-db.ts` — Create Notion database
-- `npx tsx scripts/check-db.ts` — Inspect Notion database schema
-- `npx tsx scripts/fix-db.ts` — Fix Notion database properties
 
 No test suite exists.
 
 ## Architecture
 
-**Request flow:** HTTP request → Pipeline → Classifier → Fetcher → Processor → Notion export
+**Request flow:** HTTP request → Pipeline → Classifier → Fetcher → Processor → Obsidian export
 
 The server (`src/index.ts`) exposes `GET /api/extract?url=...` which streams progress via SSE.
 
@@ -32,7 +29,7 @@ The server (`src/index.ts`) exposes `GET /api/extract?url=...` which streams pro
 - `src/processors/llm.ts` — Ollama integration for recipe extraction and refinement
 - `src/processors/schema-org.ts` — Fast path: parses schema.org/Recipe JSON-LD
 - `src/processors/whisper.ts` — Audio transcription via whisper-cpp CLI
-- `src/notion.ts` — Notion API client for creating recipe pages
+- `src/obsidian.ts` — Writes Markdown recipe notes into the local Obsidian vault
 - `src/types.ts` — Core types and Zod schemas (RecipeData, ContentBundle, SchemaOrgRecipe)
 
 **Extraction paths** (tried in order):
@@ -51,7 +48,7 @@ Whisper model path: `~/.cache/whisper-cpp/models/ggml-large-v3-turbo.bin`
 
 ## Configuration
 
-Copy `.env.example` to `.env`. Required: `NOTION_TOKEN`, `NOTION_PARENT_PAGE_ID` (or `NOTION_DATABASE_ID`), Ollama running locally.
+Copy `.env.example` to `.env`. Required: `OBSIDIAN_VAULT_PATH` (optional `OBSIDIAN_RECIPES_FOLDER`, default `Rezepte`), Ollama running locally.
 
 ## Conventions
 

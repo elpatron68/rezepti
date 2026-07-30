@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join, extname } from "node:path";
 import { config } from "./config.js";
 import { processURL } from "./pipeline.js";
-import { ensureDatabase } from "./notion.js";
+import { ensureVault, isVaultReady } from "./obsidian.js";
 import type { PipelineEvent } from "./types.js";
 import { streamSSE } from "hono/streaming";
 
@@ -86,8 +86,8 @@ app.get("/api/health", async (c) => {
     checks.ollama = false;
   }
 
-  // Check Notion
-  checks.notion = !!config.notion.token;
+  // Check Obsidian vault
+  checks.obsidian = await isVaultReady();
 
   return c.json(checks);
 });
@@ -96,10 +96,10 @@ app.get("/api/health", async (c) => {
 const port = config.port;
 console.log(`Rezepti läuft auf http://localhost:${port}`);
 
-if (config.notion.token) {
-  ensureDatabase()
-    .then(() => console.log("Notion-Datenbank bereit."))
-    .catch((e) => console.warn("Notion-Warnung:", e.message));
+if (config.obsidian.vaultPath) {
+  ensureVault()
+    .then((dir) => console.log(`Obsidian-Vault bereit: ${dir}`))
+    .catch((e) => console.warn("Obsidian-Warnung:", e.message));
 }
 
 serve({ fetch: app.fetch, port });

@@ -1,13 +1,13 @@
 # Rezepti
 
-**Rezepte aus dem Netz — direkt nach Notion.**
+**Rezepte aus dem Netz — direkt nach Obsidian.**
 
-Rezepti ist ein selbstgehosteter Webservice, der Rezepte aus URLs extrahiert und als strukturierte Seiten in einer Notion-Datenbank speichert. Einfach einen Link einfügen — von YouTube, Instagram, TikTok oder einer beliebigen Webseite — und Rezepti erledigt den Rest.
+Rezepti ist ein selbstgehosteter Webservice, der Rezepte aus URLs extrahiert und als Markdown-Notizen in einem lokalen Obsidian-Vault speichert. Einfach einen Link einfügen — von YouTube, Instagram, TikTok oder einer beliebigen Webseite — und Rezepti erledigt den Rest. Kein Obsidian-Sync oder API nötig; der Vault kann z.B. per Syncthing synchronisiert werden.
 
 ## Funktionsweise
 
 ```
-URL  →  Klassifizierung  →  Inhalte abrufen  →  Rezept extrahieren  →  Notion
+URL  →  Klassifizierung  →  Inhalte abrufen  →  Rezept extrahieren  →  Obsidian
 ```
 
 Rezepti nutzt lokale LLM-Modelle (Ollama) zur Extraktion und Übersetzung. Alle Rezepte werden auf Deutsch ausgegeben.
@@ -35,7 +35,7 @@ Rezepti nutzt lokale LLM-Modelle (Ollama) zur Extraktion und Übersetzung. Alle 
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) — für YouTube/Instagram/TikTok
 - [ffmpeg](https://ffmpeg.org/) — für Audiokonvertierung
 - [whisper-cpp](https://github.com/ggerganov/whisper.cpp) — für Audio-Transkription (optional)
-- Ein [Notion-Integration-Token](https://developers.notion.com/)
+- Ein lokaler [Obsidian](https://obsidian.md/)-Vault (schreibbarer Pfad)
 
 ## Installation
 
@@ -54,10 +54,9 @@ cp .env.example .env
 `.env` bearbeiten:
 
 ```env
-# Notion
-NOTION_TOKEN=secret_...
-NOTION_DATABASE_ID=           # Leer = wird automatisch erstellt
-NOTION_PARENT_PAGE_ID=        # Seite für die Datenbank
+# Obsidian Vault (lokaler Pfad — Sync z.B. via Syncthing)
+OBSIDIAN_VAULT_PATH=/pfad/zum/vault
+OBSIDIAN_RECIPES_FOLDER=Rezepte
 
 # Ollama
 OLLAMA_BASE_URL=http://localhost:11434
@@ -101,7 +100,7 @@ curl -N "http://localhost:3000/api/extract?url=https://example.com/recipe"
 
 ### `GET /api/health`
 
-Health-Check — prüft Server, Ollama-Verbindung und Notion-Konfiguration.
+Health-Check — prüft Server, Ollama-Verbindung und Obsidian-Vault.
 
 ## Tech-Stack
 
@@ -111,7 +110,7 @@ Health-Check — prüft Server, Ollama-Verbindung und Notion-Konfiguration.
 - **Transkription:** [whisper-cpp](https://github.com/ggerganov/whisper.cpp)
 - **HTML-Parsing:** [cheerio](https://cheerio.js.org/)
 - **Validierung:** [Zod](https://zod.dev/)
-- **Export:** [Notion API](https://developers.notion.com/)
+- **Export:** Lokale Markdown-Dateien in Obsidian-Vault
 - **Frontend:** Vanilla JS + [Tailwind CSS](https://tailwindcss.com/) (CDN)
 
 ## Lizenz
@@ -122,14 +121,14 @@ MIT
 
 # English
 
-**Extract recipes from the web — straight to Notion.**
+**Extract recipes from the web — straight to Obsidian.**
 
-Rezepti is a self-hosted web service that extracts recipes from URLs and saves them as structured pages in a Notion database. Just paste a link — from YouTube, Instagram, TikTok, or any website — and Rezepti does the rest.
+Rezepti is a self-hosted web service that extracts recipes from URLs and saves them as Markdown notes in a local Obsidian vault. Just paste a link — from YouTube, Instagram, TikTok, or any website — and Rezepti does the rest. No Obsidian Sync or API required; the vault can be synced e.g. via Syncthing.
 
 ## How It Works
 
 ```
-URL  →  Classify  →  Fetch content  →  Extract recipe  →  Notion
+URL  →  Classify  →  Fetch content  →  Extract recipe  →  Obsidian
 ```
 
 Rezepti uses local LLM models (Ollama) for extraction and translation. All recipes are output in German.
@@ -157,7 +156,7 @@ Rezepti uses local LLM models (Ollama) for extraction and translation. All recip
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) — for YouTube/Instagram/TikTok
 - [ffmpeg](https://ffmpeg.org/) — for audio conversion
 - [whisper-cpp](https://github.com/ggerganov/whisper.cpp) — for audio transcription (optional)
-- A [Notion integration token](https://developers.notion.com/)
+- A local [Obsidian](https://obsidian.md/) vault (writable path)
 
 ## Installation
 
@@ -176,10 +175,9 @@ cp .env.example .env
 Edit `.env`:
 
 ```env
-# Notion
-NOTION_TOKEN=secret_...
-NOTION_DATABASE_ID=           # Empty = auto-created
-NOTION_PARENT_PAGE_ID=        # Page for the database
+# Obsidian vault (local path — sync e.g. via Syncthing)
+OBSIDIAN_VAULT_PATH=/path/to/vault
+OBSIDIAN_RECIPES_FOLDER=Rezepte
 
 # Ollama
 OLLAMA_BASE_URL=http://localhost:11434
@@ -223,7 +221,7 @@ curl -N "http://localhost:3000/api/extract?url=https://example.com/recipe"
 
 ### `GET /api/health`
 
-Health check — verifies server, Ollama connection, and Notion configuration.
+Health check — verifies server, Ollama connection, and Obsidian vault.
 
 ## Tech Stack
 
@@ -233,7 +231,7 @@ Health check — verifies server, Ollama connection, and Notion configuration.
 - **Transcription:** [whisper-cpp](https://github.com/ggerganov/whisper.cpp)
 - **HTML parsing:** [cheerio](https://cheerio.js.org/)
 - **Validation:** [Zod](https://zod.dev/)
-- **Export:** [Notion API](https://developers.notion.com/)
+- **Export:** Local Markdown files in Obsidian vault
 - **Frontend:** Vanilla JS + [Tailwind CSS](https://tailwindcss.com/) (CDN)
 
 ## License

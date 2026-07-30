@@ -1,10 +1,9 @@
 import "dotenv/config";
 
 export const config = {
-  notion: {
-    token: process.env.NOTION_TOKEN || "",
-    databaseId: process.env.NOTION_DATABASE_ID || "",
-    parentPageId: process.env.NOTION_PARENT_PAGE_ID || "",
+  obsidian: {
+    vaultPath: process.env.OBSIDIAN_VAULT_PATH || "",
+    recipesFolder: process.env.OBSIDIAN_RECIPES_FOLDER || "Rezepte",
   },
   ollama: {
     baseUrl: process.env.OLLAMA_BASE_URL || "http://localhost:11434",

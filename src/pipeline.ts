@@ -10,7 +10,7 @@ import {
   refineRecipe,
 } from "./processors/llm.js";
 import { transcribeAudio } from "./processors/whisper.js";
-import { createRecipePage } from "./notion.js";
+import { createRecipeNote } from "./obsidian.js";
 import { createTempDir, cleanupTempDir } from "./temp.js";
 import { config } from "./config.js";
 import type {
@@ -100,28 +100,28 @@ export async function processURL(
       data: recipe,
     });
 
-    // Step 4: Export to Notion (if configured)
-    let notionUrl: string | undefined;
-    if (config.notion.token) {
+    // Step 4: Export to Obsidian (if configured)
+    let obsidianUrl: string | undefined;
+    if (config.obsidian.vaultPath) {
       await emit(onEvent, {
         stage: "exporting",
-        message: "Rezept wird nach Notion exportiert...",
+        message: "Rezept wird nach Obsidian exportiert...",
       });
-      notionUrl = await createRecipePage(recipe, classified.url, transcript);
+      obsidianUrl = await createRecipeNote(recipe, classified.url, transcript);
       await emit(onEvent, {
         stage: "exporting",
-        message: "Notion-Seite erstellt!",
-        data: { url: notionUrl },
+        message: "Obsidian-Notiz erstellt!",
+        data: { url: obsidianUrl },
       });
     }
 
     await emit(onEvent, {
       stage: "done",
       message: "Fertig!",
-      data: { recipe, notionUrl },
+      data: { recipe, obsidianUrl },
     });
 
-    return { success: true, recipe, notionUrl };
+    return { success: true, recipe, obsidianUrl };
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Unbekannter Fehler";

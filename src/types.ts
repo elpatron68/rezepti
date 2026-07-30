@@ -86,6 +86,6 @@ export interface PipelineEvent {
 export interface PipelineResult {
   success: boolean;
   recipe?: RecipeData;
-  notionUrl?: string;
+  obsidianUrl?: string;
   error?: string;
 }

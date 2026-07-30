@@ -290,13 +290,13 @@
       cursor: not-allowed;
     }
 
-    .btn-notion {
+    .btn-obsidian {
       background: linear-gradient(180deg, #5C2528 0%, #3C1518 100%);
       border: 2px solid #2A0E10;
       box-shadow: 0 3px 0 #2A0E10;
       transition: all 0.15s ease;
     }
-    .btn-notion:hover {
+    .btn-obsidian:hover {
       transform: translateY(-1px);
       box-shadow: 0 4px 0 #2A0E10;
     }
@@ -432,7 +432,7 @@
       <div class="slide-up delay-3 mb-10">
         <p class="font-body text-chocolate/60 text-base md:text-lg max-w-lg mx-auto leading-relaxed">
           Wirf eine URL rein &mdash; von YouTube, Instagram, TikTok oder jeder Webseite &mdash;
-          und wir servieren dir das Rezept direkt nach&nbsp;Notion.
+          und wir servieren dir das Rezept direkt nach&nbsp;Obsidian.
         </p>
       </div>
 
@@ -531,13 +531,12 @@
         <!-- Arrow -->
         <span class="font-retro text-cherry text-2xl mx-1">&rarr;</span>
 
-        <!-- Notion -->
+        <!-- Obsidian -->
         <div class="badge-retro flex items-center gap-1.5 px-3 py-1.5 rounded-full cursor-default" style="background: #3C1518; border-color: #3C1518;">
-          <svg width="15" height="15" viewBox="0 0 100 100" fill="none">
-            <path d="M6.017 4.313l55.333-4.087c6.797-.583 8.543-.19 12.817 2.917l17.663 12.443c2.913 2.14 3.883 2.723 3.883 5.053v68.243c0 4.277-1.553 6.807-6.99 7.193L24.467 99.967c-4.08.193-6.023-.39-8.16-3.113L3.3 79.94c-2.333-3.113-3.3-5.443-3.3-8.167V11.113c0-3.497 1.553-6.413 6.017-6.8z" fill="#3C1518"/>
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M61.35.227L6.017 4.313C1.553 4.7 0 7.617 0 11.113v60.66c0 2.723.967 5.053 3.3 8.167l12.907 16.913c2.137 2.723 4.08 3.307 8.16 3.113L88.723 96.08c5.437-.387 6.99-2.917 6.99-7.193V20.64c0-2.21-.9-2.847-3.447-4.727l-.436-.327-17.663-12.443C69.893.037 68.147-.357 61.35.227zM25.663 19.18c-5.58.343-6.853.418-10.037-2.197L7.84 10.34c-.78-.78-.39-1.753 1.163-1.94l53.583-3.893c4.667-.39 7.003 1.167 8.753 2.527l9.303 6.613c.39.193 1.36 1.36.193 1.36l-55.57 3.587-.603.587zm-3.42 74.697V29.507c0-2.527.78-3.697 3.103-3.893l60.857-3.5c2.14-.193 3.107 1.167 3.107 3.693v63.98c0 2.53-.39 4.667-3.887 4.86l-58.327 3.31c-3.497.193-4.853-.973-4.853-3.78zm57.547-61.453c.39 1.75 0 3.5-1.75 3.7l-2.917.58v47.243c-2.527 1.36-4.853 2.137-6.797 2.137-3.107 0-3.883-.973-6.22-3.887l-19.03-29.94v28.967l6.027 1.363s0 3.5-4.857 3.5l-13.39.78c-.39-.78 0-2.723 1.357-3.11l3.497-.97V37.34l-4.857-.39c-.39-1.75.583-4.277 3.3-4.473l14.367-.967 19.8 30.327V34.62l-5.053-.583c-.39-2.143 1.163-3.7 3.103-3.893l14.42-.94z" fill="#FEF3C7"/>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M12.37 2.05c-.22-.07-.46-.05-.66.07L5.2 5.7c-.35.2-.57.57-.57.97v10.66c0 .4.22.77.57.97l6.51 3.58c.2.11.44.14.66.07.22-.07.4-.22.51-.42l6.9-12.7c.15-.28.12-.62-.08-.87-.2-.25-.51-.37-.83-.3l-6.5.36z" fill="#FEF3C7"/>
           </svg>
-          <span class="text-xs font-bold text-cream">Notion</span>
+          <span class="text-xs font-bold text-cream">Obsidian</span>
         </div>
       </div>
 
@@ -555,7 +554,7 @@
         <svg class="w-4 h-4 text-cherry/40 hidden md:block" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0L14.59 8.41L23 12L14.59 15.59L12 24L9.41 15.59L1 12L9.41 8.41Z"/></svg>
         <div class="flex items-center gap-2">
           <span class="w-8 h-8 rounded-full bg-cherry text-white font-retro text-sm flex items-center justify-center border-2 border-chocolate">3</span>
-          <span class="text-chocolate/60 text-sm font-body font-medium">In Notion serviert</span>
+          <span class="text-chocolate/60 text-sm font-body font-medium">In Obsidian serviert</span>
         </div>
       </div>
     </div>
@@ -646,18 +645,17 @@
           </div>
           <ol id="recipe-steps" class="list-none space-y-3 text-chocolate/80 mb-8 font-body ml-2"></ol>
 
-          <!-- Notion link -->
-          <div id="notion-link" class="hidden pt-6 border-t-2 border-dashed border-chocolate/15">
+          <!-- Obsidian link -->
+          <div id="obsidian-link" class="hidden pt-6 border-t-2 border-dashed border-chocolate/15">
             <a
-              id="notion-url"
+              id="obsidian-url"
               href="#"
-              target="_blank"
-              class="btn-notion inline-flex items-center gap-2 px-6 py-3 rounded-xl text-cream font-bold font-retro text-lg"
+              class="btn-obsidian inline-flex items-center gap-2 px-6 py-3 rounded-xl text-cream font-bold font-retro text-lg"
             >
-              <svg width="16" height="16" viewBox="0 0 100 100" fill="none">
-                <path d="M6.017 4.313l55.333-4.087c6.797-.583 8.543-.19 12.817 2.917l17.663 12.443c2.913 2.14 3.883 2.723 3.883 5.053v68.243c0 4.277-1.553 6.807-6.99 7.193L24.467 99.967c-4.08.193-6.023-.39-8.16-3.113L3.3 79.94c-2.333-3.113-3.3-5.443-3.3-8.167V11.113c0-3.497 1.553-6.413 6.017-6.8z" fill="#FEF3C7"/>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M12.37 2.05c-.22-.07-.46-.05-.66.07L5.2 5.7c-.35.2-.57.57-.57.97v10.66c0 .4.22.77.57.97l6.51 3.58c.2.11.44.14.66.07.22-.07.4-.22.51-.42l6.9-12.7c.15-.28.12-.62-.08-.87-.2-.25-.51-.37-.83-.3l-6.5.36z" fill="#FEF3C7"/>
               </svg>
-              In Notion ansehen &rarr;
+              In Obsidian ansehen &rarr;
             </a>
           </div>
         </div>
@@ -765,8 +763,8 @@ function showResult(data) {
   const stepList = document.getElementById('recipe-steps');
   stepList.innerHTML = '';
   recipe.steps.forEach(step => { const li = document.createElement('li'); li.textContent = step; stepList.appendChild(li); });
-  const notionLink = document.getElementById('notion-link');
-  if (data.notionUrl) { notionLink.classList.remove('hidden'); document.getElementById('notion-url').href = data.notionUrl; } else { notionLink.classList.add('hidden'); }
+  const obsidianLink = document.getElementById('obsidian-link');
+  if (data.obsidianUrl) { obsidianLink.classList.remove('hidden'); document.getElementById('obsidian-url').href = data.obsidianUrl; } else { obsidianLink.classList.add('hidden'); }
 }
   </script>
 </body>
