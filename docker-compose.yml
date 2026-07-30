@@ -1,12 +1,33 @@
 services:
+  # Tailscale Sidecar — Serve proxied HTTPS to Rezepti on the tailnet
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: rezepti-tailscale
+    hostname: ${TS_HOSTNAME:-rezepti}
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?TS_AUTHKEY must be set in .env}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_USERSPACE: "true"
+      TS_AUTH_ONCE: "true"
+      TS_HOSTNAME: ${TS_HOSTNAME:-rezepti}
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale:/config:ro,z
+    ports:
+      # Localhost access (shared netns with rezepti)
+      - "${REZEPTI_PORT:-3000}:3000"
+
   rezepti:
     build: .
     container_name: rezepti
     restart: unless-stopped
     # Rootless Docker: Host-User == Container-UID 0
     user: "0:0"
-    ports:
-      - "${REZEPTI_PORT:-3000}:3000"
+    network_mode: service:tailscale
+    depends_on:
+      - tailscale
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-google/gemini-2.5-flash}
@@ -39,3 +60,4 @@ services:
 
 volumes:
   syncthing-config:
+  tailscale-state:

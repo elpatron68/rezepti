@@ -42,7 +42,7 @@ The server (`src/index.ts`) exposes `GET /api/extract?url=...` which streams pro
 
 **Frontend:** Single-page vanilla JS app (`public/index.html`) with Tailwind CSS CDN, no build step.
 
-**Docker:** `Dockerfile` + `docker-compose.yml` run Rezepti and Syncthing. Both mount `OBSIDIAN_HOST_PATH` (Rezepti at `/vault`, Syncthing at `/data1`).
+**Docker:** `Dockerfile` + `docker-compose.yml` run Tailscale (Serve sidecar), Rezepti, and optional Syncthing. Rezepti uses `network_mode: service:tailscale`. Mount `OBSIDIAN_HOST_PATH` at `/vault`.
 
 ## External CLI Dependencies
 
@@ -52,7 +52,7 @@ Whisper model path: `WHISPER_MODEL_PATH` or `~/.cache/whisper-cpp/models/ggml-la
 
 ## Configuration
 
-Copy `.env.example` to `.env`. Required: `OPENROUTER_API_KEY`. For local runs also `OBSIDIAN_VAULT_PATH`; for Docker use `OBSIDIAN_HOST_PATH`. Default model: `google/gemini-2.5-flash`.
+Copy `.env.example` to `.env`. Required: `OPENROUTER_API_KEY`, `TS_AUTHKEY` (for Docker). For local runs also `OBSIDIAN_VAULT_PATH`; for Docker use `OBSIDIAN_HOST_PATH`. Default model: `google/gemini-2.5-flash`.
 
 ## Conventions
 

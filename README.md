@@ -2,7 +2,40 @@
 
 **Rezepte aus dem Netz — direkt nach Obsidian.**
 
-Rezepti ist ein selbstgehosteter Webservice, der Rezepte aus URLs extrahiert und als Markdown-Notizen in einem lokalen Obsidian-Vault speichert. Einfach einen Link einfügen — von YouTube, Instagram, TikTok oder einer beliebigen Webseite — und Rezepti erledigt den Rest. LLMs laufen über [OpenRouter](https://openrouter.ai/); der Vault kann per Syncthing synchronisiert werden.
+Rezepti extrahiert Rezepte aus URLs (YouTube, Instagram, TikTok, Web) und speichert sie als Markdown-Notizen in einem lokalen Obsidian-Vault. LLMs laufen über [OpenRouter](https://openrouter.ai/). Der empfohlene Betrieb ist Docker Compose mit Tailscale Serve (HTTPS im Tailnet) und optional Syncthing für den Vault.
+
+## Architektur (Docker-Stack)
+
+```
+Browser / Tailnet
+        │
+        ▼
+┌───────────────────┐     shared netns      ┌──────────────────┐
+│  Tailscale Serve  │◄─────────────────────►│     Rezepti      │
+│  (HTTPS :443)     │   localhost:3000      │  Hono + yt-dlp   │
+└───────────────────┘                       └────────┬─────────┘
+                                                     │ schreibt .md
+                                                     ▼
+                                            ┌──────────────────┐
+                                            │ Obsidian Vault   │
+                                            │ (Host-Pfad)      │
+                                            └────────┬─────────┘
+                                                     │ optional
+                                                     ▼
+                                            ┌──────────────────┐
+                                            │ Syncthing        │
+                                            │ (Host oder       │
+                                            │  Compose-Profil) │
+                                            └──────────────────┘
+```
+
+| Service | Rolle |
+|---------|--------|
+| **tailscale** | Sidecar mit Auth-Key; Serve proxied HTTPS auf Rezepti (`127.0.0.1:3000`) |
+| **rezepti** | Extraktion + OpenRouter + Markdown-Export; `network_mode: service:tailscale` |
+| **syncthing** | Optional (`--profile syncthing`); teilt denselben Vault-Pfad |
+
+Lokal bleibt die App unter [http://localhost:3000](http://localhost:3000) erreichbar. Im Tailnet unter `https://<TS_HOSTNAME>.<tailnet>.ts.net`.
 
 ## Funktionsweise
 
@@ -10,7 +43,7 @@ Rezepti ist ein selbstgehosteter Webservice, der Rezepte aus URLs extrahiert und
 URL  →  Klassifizierung  →  Inhalte abrufen  →  Rezept extrahieren  →  Obsidian
 ```
 
-Rezepti nutzt OpenRouter-Modelle zur Extraktion und Übersetzung. Alle Rezepte werden auf Deutsch ausgegeben.
+Alle Rezepte werden auf Deutsch ausgegeben.
 
 ### Extraktionspfade
 
@@ -18,7 +51,7 @@ Rezepti nutzt OpenRouter-Modelle zur Extraktion und Übersetzung. Alle Rezepte w
 |-----------|---------|--------------|
 | 1 | **schema.org/Recipe** | JSON-LD-Parsing (schnellster Pfad, nur Web) |
 | 2 | **Text → LLM** | Untertitel, Seitentext oder Beschreibung via OpenRouter |
-| 3 | **Audio → Whisper → LLM** | Audiodatei transkribieren, dann extrahieren (optional, Host-Tools) |
+| 3 | **Audio → Whisper → LLM** | Audiodatei transkribieren, dann extrahieren (optional) |
 | 4 | **Bild → Vision-LLM** | Bild mit Vision-Modell analysieren (Fallback) |
 
 ## Unterstützte Quellen
@@ -30,9 +63,10 @@ Rezepti nutzt OpenRouter-Modelle zur Extraktion und Übersetzung. Alle Rezepte w
 
 ## Voraussetzungen
 
-- [Node.js](https://nodejs.org/) (v20+) **oder** [Docker](https://docs.docker.com/)/Compose
-- Ein [OpenRouter API Key](https://openrouter.ai/keys)
-- Ein lokaler [Obsidian](https://obsidian.md/)-Vault (schreibbarer Pfad)
+- [Docker](https://docs.docker.com/)/Compose (empfohlen) **oder** [Node.js](https://nodejs.org/) (v20+)
+- [OpenRouter API Key](https://openrouter.ai/keys)
+- [Tailscale Auth Key](https://login.tailscale.com/admin/settings/keys) (für Docker-Stack)
+- Schreibbarer [Obsidian](https://obsidian.md/)-Vault auf dem Host
 - Ohne Docker zusätzlich: [yt-dlp](https://github.com/yt-dlp/yt-dlp), [ffmpeg](https://ffmpeg.org/), optional [whisper-cpp](https://github.com/ggerganov/whisper.cpp)
 
 ## Schnellstart mit Docker
@@ -48,23 +82,30 @@ In `.env` setzen:
 ```env
 OPENROUTER_API_KEY=sk-or-v1-...
 OBSIDIAN_HOST_PATH=/pfad/zu/deinem/obsidian-vault
+TS_AUTHKEY=tskey-auth-...
+TS_HOSTNAME=rezepti
 ```
 
 ```bash
 docker compose up -d --build
 ```
 
-- Rezepti: [http://localhost:3000](http://localhost:3000)
+- Lokal: [http://localhost:3000](http://localhost:3000)
+- Tailnet: `https://rezepti.<dein-tailnet>.ts.net`
 
-`OBSIDIAN_HOST_PATH` sollte auf deinen bestehenden Obsidian-/Syncthing-Ordner zeigen. Läuft Syncthing schon auf dem Host, brauchst du den Compose-Service nicht.
+Serve-Config: [`tailscale/serve.json`](tailscale/serve.json). State liegt im Volume `tailscale-state`.
 
-Optionaler Syncthing-Container (nur wenn kein Host-Syncthing Port 8384 belegt):
+`OBSIDIAN_HOST_PATH` sollte auf deinen bestehenden Obsidian-Ordner zeigen (derselbe, den Syncthing ggf. schon sync’t).
+
+### Optionaler Syncthing-Container
+
+Nur nötig, wenn kein Host-Syncthing Port 8384 belegt:
 
 ```bash
 docker compose --profile syncthing up -d
 ```
 
-Dann UI unter [http://localhost:8384](http://localhost:8384), Ordner `/data1` freigeben.
+UI: [http://localhost:8384](http://localhost:8384) — Ordner `/data1` freigeben.
 
 ## Installation ohne Docker
 
@@ -88,14 +129,12 @@ OBSIDIAN_RECIPES_FOLDER=Rezepte
 PORT=3000
 ```
 
-## Starten (ohne Docker)
-
 ```bash
-npm run dev      # Entwicklung mit Hot Reload
-npm run build && npm start   # Produktion
+npm run dev                 # Entwicklung
+npm run build && npm start  # Produktion
 ```
 
-Dann im Browser öffnen: `http://localhost:3000`
+→ [http://localhost:3000](http://localhost:3000)
 
 ## API
 
@@ -103,7 +142,7 @@ Dann im Browser öffnen: `http://localhost:3000`
 
 Streamt den Fortschritt via Server-Sent Events (SSE).
 
-**Events:** `classifying` → `fetching` → `transcribing` → `extracting` → `exporting` → `done`
+**Events:** `classifying` → `fetching` → `transcribing` → `extracting` → `exporting` → `done` (Fehler: `fail`)
 
 ```bash
 curl -N "http://localhost:3000/api/extract?url=https://example.com/recipe"
@@ -111,18 +150,20 @@ curl -N "http://localhost:3000/api/extract?url=https://example.com/recipe"
 
 ### `GET /api/health`
 
-Health-Check — prüft Server, OpenRouter-Key und Obsidian-Vault.
+Prüft Server, OpenRouter-Key und Obsidian-Vault.
 
 ## Tech-Stack
 
 - **Runtime:** Node.js + TypeScript (ESM)
 - **Server:** [Hono](https://hono.dev/)
-- **LLM:** [OpenRouter](https://openrouter.ai/)
+- **LLM:** [OpenRouter](https://openrouter.ai/) (Default: `google/gemini-2.5-flash`)
+- **Download:** [yt-dlp](https://github.com/yt-dlp/yt-dlp) + [ffmpeg](https://ffmpeg.org/)
 - **Transkription:** [whisper-cpp](https://github.com/ggerganov/whisper.cpp) (optional)
 - **HTML-Parsing:** [cheerio](https://cheerio.js.org/)
 - **Validierung:** [Zod](https://zod.dev/)
-- **Export:** Lokale Markdown-Dateien in Obsidian-Vault
-- **Sync:** [Syncthing](https://syncthing.net/) (Docker-Compose)
+- **Export:** Markdown + YAML-Frontmatter in Obsidian
+- **Netz:** [Tailscale Serve](https://tailscale.com/kb/1312/serve) (Docker-Sidecar)
+- **Vault-Sync:** [Syncthing](https://syncthing.net/) (Host oder Compose-Profil)
 - **Frontend:** Vanilla JS + [Tailwind CSS](https://tailwindcss.com/) (CDN)
 
 ## Lizenz
@@ -135,7 +176,40 @@ MIT
 
 **Extract recipes from the web — straight to Obsidian.**
 
-Rezepti is a self-hosted web service that extracts recipes from URLs and saves them as Markdown notes in a local Obsidian vault. LLMs run via [OpenRouter](https://openrouter.ai/); the vault can be synced with Syncthing.
+Rezepti extracts recipes from URLs (YouTube, Instagram, TikTok, web) and saves them as Markdown notes in a local Obsidian vault. LLMs run via [OpenRouter](https://openrouter.ai/). The recommended setup is Docker Compose with Tailscale Serve (HTTPS on your tailnet) and optional Syncthing for the vault.
+
+## Architecture (Docker stack)
+
+```
+Browser / Tailnet
+        │
+        ▼
+┌───────────────────┐     shared netns      ┌──────────────────┐
+│  Tailscale Serve  │◄─────────────────────►│     Rezepti      │
+│  (HTTPS :443)     │   localhost:3000      │  Hono + yt-dlp   │
+└───────────────────┘                       └────────┬─────────┘
+                                                     │ writes .md
+                                                     ▼
+                                            ┌──────────────────┐
+                                            │ Obsidian Vault   │
+                                            │ (host path)      │
+                                            └────────┬─────────┘
+                                                     │ optional
+                                                     ▼
+                                            ┌──────────────────┐
+                                            │ Syncthing        │
+                                            │ (host or         │
+                                            │  Compose profile)│
+                                            └──────────────────┘
+```
+
+| Service | Role |
+|---------|------|
+| **tailscale** | Sidecar with auth key; Serve proxies HTTPS to Rezepti (`127.0.0.1:3000`) |
+| **rezepti** | Extraction + OpenRouter + Markdown export; `network_mode: service:tailscale` |
+| **syncthing** | Optional (`--profile syncthing`); shares the same vault path |
+
+Local access stays at [http://localhost:3000](http://localhost:3000). On the tailnet: `https://<TS_HOSTNAME>.<tailnet>.ts.net`.
 
 ## How It Works
 
@@ -143,7 +217,7 @@ Rezepti is a self-hosted web service that extracts recipes from URLs and saves t
 URL  →  Classify  →  Fetch content  →  Extract recipe  →  Obsidian
 ```
 
-Rezepti uses OpenRouter models for extraction and translation. All recipes are output in German.
+All recipes are output in German.
 
 ### Extraction Paths
 
@@ -151,7 +225,7 @@ Rezepti uses OpenRouter models for extraction and translation. All recipes are o
 |----------|--------|-------------|
 | 1 | **schema.org/Recipe** | JSON-LD parsing (fastest path, web only) |
 | 2 | **Text → LLM** | Subtitles, page text, or description via OpenRouter |
-| 3 | **Audio → Whisper → LLM** | Transcribe audio, then extract (optional, host tools) |
+| 3 | **Audio → Whisper → LLM** | Transcribe audio, then extract (optional) |
 | 4 | **Image → Vision LLM** | Analyze image with vision model (fallback) |
 
 ## Supported Sources
@@ -163,9 +237,10 @@ Rezepti uses OpenRouter models for extraction and translation. All recipes are o
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) (v20+) **or** [Docker](https://docs.docker.com/)/Compose
-- An [OpenRouter API key](https://openrouter.ai/keys)
-- A local [Obsidian](https://obsidian.md/) vault (writable path)
+- [Docker](https://docs.docker.com/)/Compose (recommended) **or** [Node.js](https://nodejs.org/) (v20+)
+- [OpenRouter API key](https://openrouter.ai/keys)
+- [Tailscale auth key](https://login.tailscale.com/admin/settings/keys) (for Docker stack)
+- Writable [Obsidian](https://obsidian.md/) vault on the host
 - Without Docker also: [yt-dlp](https://github.com/yt-dlp/yt-dlp), [ffmpeg](https://ffmpeg.org/), optional [whisper-cpp](https://github.com/ggerganov/whisper.cpp)
 
 ## Quick start with Docker
@@ -181,23 +256,30 @@ Set in `.env`:
 ```env
 OPENROUTER_API_KEY=sk-or-v1-...
 OBSIDIAN_HOST_PATH=/path/to/your/obsidian-vault
+TS_AUTHKEY=tskey-auth-...
+TS_HOSTNAME=rezepti
 ```
 
 ```bash
 docker compose up -d --build
 ```
 
-- Rezepti: [http://localhost:3000](http://localhost:3000)
+- Local: [http://localhost:3000](http://localhost:3000)
+- Tailnet: `https://rezepti.<your-tailnet>.ts.net`
 
-Point `OBSIDIAN_HOST_PATH` at your existing Obsidian/Syncthing folder. If Syncthing already runs on the host, skip the Compose Syncthing service.
+Serve config: [`tailscale/serve.json`](tailscale/serve.json). State lives in the `tailscale-state` volume.
 
-Optional Syncthing container (only if host Syncthing is not using port 8384):
+Point `OBSIDIAN_HOST_PATH` at your existing Obsidian folder (the one Syncthing may already sync).
+
+### Optional Syncthing container
+
+Only if host Syncthing is not using port 8384:
 
 ```bash
 docker compose --profile syncthing up -d
 ```
 
-Then open [http://localhost:8384](http://localhost:8384) and share `/data1`.
+UI: [http://localhost:8384](http://localhost:8384) — share folder `/data1`.
 
 ## Installation without Docker
 
@@ -221,14 +303,12 @@ OBSIDIAN_RECIPES_FOLDER=Rezepte
 PORT=3000
 ```
 
-## Start (without Docker)
-
 ```bash
 npm run dev
 npm run build && npm start
 ```
 
-Then open: `http://localhost:3000`
+→ [http://localhost:3000](http://localhost:3000)
 
 ## API
 
@@ -236,20 +316,24 @@ Then open: `http://localhost:3000`
 
 Streams progress via Server-Sent Events (SSE).
 
+**Events:** `classifying` → `fetching` → `transcribing` → `extracting` → `exporting` → `done` (errors: `fail`)
+
 ### `GET /api/health`
 
-Health check — verifies server, OpenRouter key, and Obsidian vault.
+Checks server, OpenRouter key, and Obsidian vault.
 
 ## Tech Stack
 
 - **Runtime:** Node.js + TypeScript (ESM)
 - **Server:** [Hono](https://hono.dev/)
-- **LLM:** [OpenRouter](https://openrouter.ai/)
+- **LLM:** [OpenRouter](https://openrouter.ai/) (default: `google/gemini-2.5-flash`)
+- **Download:** [yt-dlp](https://github.com/yt-dlp/yt-dlp) + [ffmpeg](https://ffmpeg.org/)
 - **Transcription:** [whisper-cpp](https://github.com/ggerganov/whisper.cpp) (optional)
 - **HTML parsing:** [cheerio](https://cheerio.js.org/)
 - **Validation:** [Zod](https://zod.dev/)
-- **Export:** Local Markdown files in Obsidian vault
-- **Sync:** [Syncthing](https://syncthing.net/) (Docker Compose)
+- **Export:** Markdown + YAML frontmatter in Obsidian
+- **Network:** [Tailscale Serve](https://tailscale.com/kb/1312/serve) (Docker sidecar)
+- **Vault sync:** [Syncthing](https://syncthing.net/) (host or Compose profile)
 - **Frontend:** Vanilla JS + [Tailwind CSS](https://tailwindcss.com/) (CDN)
 
 ## License
