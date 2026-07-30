@@ -692,27 +692,36 @@ form.addEventListener('submit', async (e) => {
   submitBtn.disabled = true;
   try {
     const evtSource = new EventSource(`/api/extract?url=${encodeURIComponent(url)}`);
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      evtSource.close();
+      submitBtn.disabled = false;
+      progress.classList.add('hidden');
+    };
     evtSource.addEventListener('classifying', (e) => handleEvent(JSON.parse(e.data)));
     evtSource.addEventListener('fetching', (e) => handleEvent(JSON.parse(e.data)));
     evtSource.addEventListener('transcribing', (e) => handleEvent(JSON.parse(e.data)));
     evtSource.addEventListener('analyzing_image', (e) => handleEvent(JSON.parse(e.data)));
     evtSource.addEventListener('extracting', (e) => handleEvent(JSON.parse(e.data)));
     evtSource.addEventListener('exporting', (e) => handleEvent(JSON.parse(e.data)));
+    evtSource.addEventListener('ping', () => {});
     evtSource.addEventListener('done', (e) => {
-      evtSource.close();
       const event = JSON.parse(e.data);
       handleEvent(event);
       showResult(event.data);
-      submitBtn.disabled = false;
-      progress.classList.add('hidden');
+      finish();
     });
-    evtSource.addEventListener('error', (e) => {
-      if (e.data) { showError(JSON.parse(e.data).message); } else { showError('Verbindung zum Server verloren.'); }
-      evtSource.close();
-      submitBtn.disabled = false;
-      progress.classList.add('hidden');
+    evtSource.addEventListener('fail', (e) => {
+      showError(JSON.parse(e.data).message);
+      finish();
     });
-    evtSource.onerror = () => { evtSource.close(); submitBtn.disabled = false; progress.classList.add('hidden'); };
+    evtSource.onerror = () => {
+      if (settled) return;
+      showError('Verbindung zum Server verloren.');
+      finish();
+    };
   } catch (err) {
     showError(err.message || 'Unbekannter Fehler');
     submitBtn.disabled = false;

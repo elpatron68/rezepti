@@ -62,13 +62,24 @@ app.get("/api/extract", async (c) => {
 
   return streamSSE(c, async (stream) => {
     const sendEvent = async (event: PipelineEvent) => {
+      // Avoid SSE event name "error" — it collides with EventSource connection errors
+      const sseEvent = event.stage === "error" ? "fail" : event.stage;
       await stream.writeSSE({
-        event: event.stage,
+        event: sseEvent,
         data: JSON.stringify(event),
       });
     };
 
-    await processURL(url, sendEvent);
+    // Keep the connection alive during long yt-dlp / LLM calls
+    const heartbeat = setInterval(() => {
+      void stream.writeSSE({ event: "ping", data: "{}" }).catch(() => {});
+    }, 15_000);
+
+    try {
+      await processURL(url, sendEvent);
+    } finally {
+      clearInterval(heartbeat);
+    }
   });
 });
 
