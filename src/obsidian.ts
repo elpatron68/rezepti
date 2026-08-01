@@ -2,6 +2,7 @@ import { access, mkdir, writeFile } from "node:fs/promises";
 import { constants } from "node:fs";
 import { join } from "node:path";
 import { config } from "./config.js";
+import { type Locale, getObsidianLabels } from "./i18n.js";
 import type { RecipeData } from "./types.js";
 
 /**
@@ -45,7 +46,7 @@ export async function isVaultReady(): Promise<boolean> {
   }
 }
 
-function sanitizeFilename(name: string): string {
+function sanitizeFilename(name: string, locale: Locale): string {
   const cleaned = name
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -55,7 +56,7 @@ function sanitizeFilename(name: string): string {
     .replace(/^-|-$/g, "")
     .slice(0, 120);
 
-  return cleaned || "Rezept";
+  return cleaned || getObsidianLabels(locale).defaultFilename;
 }
 
 function formatTimestamp(date: Date): string {
@@ -76,30 +77,32 @@ function yamlEscape(value: string): string {
 function buildMarkdown(
   recipe: RecipeData,
   sourceUrl: string,
+  locale: Locale,
   transcript?: string
 ): string {
+  const labels = getObsidianLabels(locale);
   const lines: string[] = ["---"];
 
-  lines.push(`Dauer: ${recipe.duration}`);
+  lines.push(`${labels.duration}: ${recipe.duration}`);
 
   const tags = recipe.tags.filter((t) => t && t.trim() !== "");
   if (tags.length > 0) {
-    lines.push(`Tags: [${tags.map((t) => yamlEscape(t.trim())).join(", ")}]`);
+    lines.push(`${labels.tags}: [${tags.map((t) => yamlEscape(t.trim())).join(", ")}]`);
   } else {
-    lines.push("Tags: []");
+    lines.push(`${labels.tags}: []`);
   }
 
-  lines.push(`Quelle: ${yamlEscape(sourceUrl)}`);
-  lines.push("Ausprobiert: false");
+  lines.push(`${labels.source}: ${yamlEscape(sourceUrl)}`);
+  lines.push(`${labels.tried}: false`);
 
   if (recipe.calories != null) {
-    lines.push(`Kalorien: ${recipe.calories}`);
+    lines.push(`${labels.calories}: ${recipe.calories}`);
   }
   if (recipe.imageUrl) {
-    lines.push(`Foto: ${yamlEscape(recipe.imageUrl)}`);
+    lines.push(`${labels.photo}: ${yamlEscape(recipe.imageUrl)}`);
   }
   if (recipe.emoji) {
-    lines.push(`Emoji: ${yamlEscape(recipe.emoji)}`);
+    lines.push(`${labels.emoji}: ${yamlEscape(recipe.emoji)}`);
   }
 
   lines.push("---", "");
@@ -109,23 +112,23 @@ function buildMarkdown(
     lines.push(`![${recipe.name}](${recipe.imageUrl})`, "");
   }
 
-  lines.push("## Zutaten", "");
+  lines.push(`## ${labels.ingredients}`, "");
   if (recipe.servings) {
-    lines.push(`*Für ${recipe.servings}*`, "");
+    lines.push(`*${labels.servingsPrefix} ${recipe.servings}*`, "");
   }
   for (const ingredient of recipe.ingredients) {
     lines.push(`- ${ingredient}`);
   }
   lines.push("");
 
-  lines.push("## Zubereitung", "");
+  lines.push(`## ${labels.instructions}`, "");
   recipe.steps.forEach((step, i) => {
     lines.push(`${i + 1}. ${step}`);
   });
   lines.push("");
 
   if (transcript?.trim()) {
-    lines.push("## Transkript", "");
+    lines.push(`## ${labels.transcript}`, "");
     for (const para of transcript.trim().split(/\n+/)) {
       lines.push(`> ${para}`, "");
     }
@@ -141,10 +144,11 @@ function buildMarkdown(
 export async function createRecipeNote(
   recipe: RecipeData,
   sourceUrl: string,
+  locale: Locale = "en",
   transcript?: string
 ): Promise<string> {
   const recipesDir = await ensureVault();
-  const baseName = sanitizeFilename(recipe.name);
+  const baseName = sanitizeFilename(recipe.name, locale);
   let filePath = join(recipesDir, `${baseName}.md`);
 
   try {
@@ -158,7 +162,7 @@ export async function createRecipeNote(
     // File does not exist — use base name
   }
 
-  const markdown = buildMarkdown(recipe, sourceUrl, transcript);
+  const markdown = buildMarkdown(recipe, sourceUrl, locale, transcript);
   await writeFile(filePath, markdown, "utf-8");
 
   return `obsidian://open?path=${encodeURIComponent(filePath)}`;

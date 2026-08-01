@@ -1,8 +1,10 @@
-# Rezepti
+# R.O.S.T.
 
-**Rezepte aus dem Netz — direkt nach Obsidian.**
+**Rezepti-Obsidian-Synchthing-Tailscale**
 
-Rezepti extrahiert Rezepte aus URLs (YouTube, Instagram, TikTok, Web) und speichert sie als Markdown-Notizen in einem lokalen Obsidian-Vault. LLMs laufen über [OpenRouter](https://openrouter.ai/). Der empfohlene Betrieb ist Docker Compose mit Tailscale Serve (HTTPS im Tailnet) und optional Syncthing für den Vault.
+Rezepte aus dem Netz — direkt nach Obsidian.
+
+R.O.S.T. extrahiert Rezepte aus URLs (YouTube, Instagram, TikTok, Web) und speichert sie als Markdown-Notizen in einem lokalen Obsidian-Vault. LLMs laufen über [OpenRouter](https://openrouter.ai/). Der empfohlene Betrieb ist Docker Compose mit Tailscale Serve (HTTPS im Tailnet) und optional Syncthing für den Vault.
 
 ## Architektur (Docker-Stack)
 
@@ -43,7 +45,7 @@ Lokal bleibt die App unter [http://localhost:3000](http://localhost:3000) erreic
 URL  →  Klassifizierung  →  Inhalte abrufen  →  Rezept extrahieren  →  Obsidian
 ```
 
-Alle Rezepte werden auf Deutsch ausgegeben.
+Rezepte werden in der Browser-Sprache ausgegeben (Englisch oder Deutsch).
 
 ### Extraktionspfade
 
@@ -176,9 +178,13 @@ MIT
 
 # English
 
-**Extract recipes from the web — straight to Obsidian.**
+# R.O.S.T.
 
-Rezepti extracts recipes from URLs (YouTube, Instagram, TikTok, web) and saves them as Markdown notes in a local Obsidian vault. LLMs run via [OpenRouter](https://openrouter.ai/). The recommended setup is Docker Compose with Tailscale Serve (HTTPS on your tailnet) and optional Syncthing for the vault.
+**Rezepti-Obsidian-Synchthing-Tailscale**
+
+Extract recipes from the web — straight to Obsidian.
+
+R.O.S.T. extracts recipes from URLs (YouTube, Instagram, TikTok, web) and saves them as Markdown notes in a local Obsidian vault. LLMs run via [OpenRouter](https://openrouter.ai/). The recommended setup is Docker Compose with Tailscale Serve (HTTPS on your tailnet) and optional Syncthing for the vault.
 
 ## Architecture (Docker stack)
 
@@ -219,7 +225,7 @@ Local access stays at [http://localhost:3000](http://localhost:3000). On the tai
 URL  →  Classify  →  Fetch content  →  Extract recipe  →  Obsidian
 ```
 
-All recipes are output in German.
+Recipes are output in the browser language (English or German).
 
 ### Extraction Paths
 

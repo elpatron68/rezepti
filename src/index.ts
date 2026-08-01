@@ -5,6 +5,7 @@ import { join, extname } from "node:path";
 import { config } from "./config.js";
 import { processURL } from "./pipeline.js";
 import { ensureVault, isVaultReady } from "./obsidian.js";
+import { resolveLocale, t } from "./i18n.js";
 import type { PipelineEvent } from "./types.js";
 import { streamSSE } from "hono/streaming";
 
@@ -56,8 +57,9 @@ app.get("/public/*", (c) => {
 // SSE endpoint for recipe processing
 app.get("/api/extract", async (c) => {
   const url = c.req.query("url");
+  const locale = resolveLocale(c.req.query("lang"));
   if (!url) {
-    return c.json({ error: "URL-Parameter fehlt" }, 400);
+    return c.json({ error: t(locale, "api.missingUrl") }, 400);
   }
 
   return streamSSE(c, async (stream) => {
@@ -76,7 +78,7 @@ app.get("/api/extract", async (c) => {
     }, 15_000);
 
     try {
-      await processURL(url, sendEvent);
+      await processURL(url, sendEvent, locale);
     } finally {
       clearInterval(heartbeat);
     }

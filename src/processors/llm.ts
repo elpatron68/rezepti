@@ -1,12 +1,15 @@
 import { config } from "../config.js";
+import { type Locale } from "../i18n.js";
 import { RecipeDataSchema, type RecipeData } from "../types.js";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
-const SYSTEM_PROMPT = `Du bist ein Rezept-Extraktor. Deine Aufgabe:
+function buildSystemPrompt(locale: Locale): string {
+  if (locale === "de") {
+    return `Du bist ein Rezept-Extraktor. Deine Aufgabe:
 
 1. Extrahiere das Rezept aus dem gegebenen Text/Inhalt.
-2. Übersetze ALLES ins Deutsche (Rezeptname, Zutaten, Schritte).
+2. Gib ALLES auf Deutsch aus (Rezeptname, Zutaten, Schritte).
 3. Konvertiere alle Mengenangaben in metrische Einheiten:
    - cups → ml (1 cup = 240ml)
    - oz → g (1 oz = 28g)
@@ -20,8 +23,33 @@ const SYSTEM_PROMPT = `Du bist ein Rezept-Extraktor. Deine Aufgabe:
 7. Bestimme die Zubereitungsdauer: "kurz" (<20min), "mittel" (20-60min), "lang" (>60min).
 
 Antworte NUR mit dem JSON-Objekt, kein zusätzlicher Text.`;
+  }
 
-function buildRecipeJsonSchema() {
+  return `You are a recipe extractor. Your tasks:
+
+1. Extract the recipe from the given text/content.
+2. Output EVERYTHING in English (recipe name, ingredients, steps).
+3. Convert all measurements to metric units:
+   - cups → ml (1 cup = 240ml)
+   - oz → g (1 oz = 28g)
+   - lbs → g (1 lb = 454g)
+   - tbsp → tbsp (keep or spell out), tsp → tsp
+   - Fahrenheit → Celsius
+   - inches → cm
+4. Estimate calories per serving (kcal).
+5. Choose appropriate English tags (e.g. Pasta, Vegan, Asian, Quick, Dessert).
+6. Choose a fitting emoji for the recipe.
+7. Set prep duration: "short" (<20min), "medium" (20-60min), "long" (>60min).
+
+Reply ONLY with the JSON object, no extra text.`;
+}
+
+function buildRecipeJsonSchema(locale: Locale) {
+  const durationEnum =
+    locale === "de"
+      ? ["kurz", "mittel", "lang"]
+      : ["short", "medium", "long"];
+
   return {
     name: "recipe",
     strict: false,
@@ -29,7 +57,7 @@ function buildRecipeJsonSchema() {
       type: "object",
       properties: {
         name: { type: "string" },
-        duration: { type: "string", enum: ["kurz", "mittel", "lang"] },
+        duration: { type: "string", enum: durationEnum },
         tags: { type: "array", items: { type: "string" } },
         imageUrl: { type: "string" },
         calories: { type: "number" },
@@ -68,7 +96,8 @@ interface ChatMessage {
 
 async function chatCompletion(
   model: string,
-  messages: ChatMessage[]
+  messages: ChatMessage[],
+  locale: Locale
 ): Promise<unknown> {
   if (!config.openrouter.apiKey) {
     throw new Error(
@@ -91,7 +120,7 @@ async function chatCompletion(
       max_tokens: 4096,
       response_format: {
         type: "json_schema",
-        json_schema: buildRecipeJsonSchema(),
+        json_schema: buildRecipeJsonSchema(locale),
       },
     }),
   });
@@ -117,14 +146,22 @@ async function chatCompletion(
 
 export async function extractRecipeFromText(
   text: string,
+  locale: Locale = "en",
   existingImageUrl?: string
 ): Promise<RecipeData> {
-  const prompt = `Extrahiere das Rezept aus folgendem Inhalt:\n\n${text.slice(0, 8000)}`;
+  const prompt =
+    locale === "de"
+      ? `Extrahiere das Rezept aus folgendem Inhalt:\n\n${text.slice(0, 8000)}`
+      : `Extract the recipe from the following content:\n\n${text.slice(0, 8000)}`;
 
-  const raw = (await chatCompletion(config.openrouter.model, [
-    { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: prompt },
-  ])) as Record<string, unknown>;
+  const raw = (await chatCompletion(
+    config.openrouter.model,
+    [
+      { role: "system", content: buildSystemPrompt(locale) },
+      { role: "user", content: prompt },
+    ],
+    locale
+  )) as Record<string, unknown>;
 
   if (!raw.imageUrl && existingImageUrl) {
     raw.imageUrl = existingImageUrl;
@@ -135,22 +172,32 @@ export async function extractRecipeFromText(
 
 export async function extractRecipeFromImage(
   imageUrl: string,
+  locale: Locale = "en",
   additionalText?: string
 ): Promise<RecipeData> {
-  const prompt = additionalText
-    ? `Extrahiere das Rezept aus diesem Bild. Zusätzlicher Kontext:\n${additionalText}`
-    : "Extrahiere das Rezept aus diesem Bild.";
+  const prompt =
+    locale === "de"
+      ? additionalText
+        ? `Extrahiere das Rezept aus diesem Bild. Zusätzlicher Kontext:\n${additionalText}`
+        : "Extrahiere das Rezept aus diesem Bild."
+      : additionalText
+        ? `Extract the recipe from this image. Additional context:\n${additionalText}`
+        : "Extract the recipe from this image.";
 
-  const raw = (await chatCompletion(config.openrouter.visionModel, [
-    { role: "system", content: SYSTEM_PROMPT },
-    {
-      role: "user",
-      content: [
-        { type: "text", text: prompt },
-        { type: "image_url", image_url: { url: imageUrl } },
-      ],
-    },
-  ])) as Record<string, unknown>;
+  const raw = (await chatCompletion(
+    config.openrouter.visionModel,
+    [
+      { role: "system", content: buildSystemPrompt(locale) },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: prompt },
+          { type: "image_url", image_url: { url: imageUrl } },
+        ],
+      },
+    ],
+    locale
+  )) as Record<string, unknown>;
 
   if (!raw.imageUrl) {
     raw.imageUrl = imageUrl;
@@ -164,14 +211,22 @@ export async function extractRecipeFromImage(
  * by translating and converting units via LLM.
  */
 export async function refineRecipe(
-  partial: Partial<RecipeData>
+  partial: Partial<RecipeData>,
+  locale: Locale = "en"
 ): Promise<RecipeData> {
-  const prompt = `Übersetze und verfeinere dieses Rezept ins Deutsche. Konvertiere alle Einheiten ins metrische System. Schätze Kalorien. Wähle ein Emoji und Tags.\n\nRezept-Daten:\n${JSON.stringify(partial, null, 2)}`;
+  const prompt =
+    locale === "de"
+      ? `Übersetze und verfeinere dieses Rezept ins Deutsche. Konvertiere alle Einheiten ins metrische System. Schätze Kalorien. Wähle ein Emoji und Tags.\n\nRezept-Daten:\n${JSON.stringify(partial, null, 2)}`
+      : `Translate and refine this recipe into English. Convert all units to metric. Estimate calories. Choose an emoji and tags.\n\nRecipe data:\n${JSON.stringify(partial, null, 2)}`;
 
-  const raw = (await chatCompletion(config.openrouter.model, [
-    { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: prompt },
-  ])) as Record<string, unknown>;
+  const raw = (await chatCompletion(
+    config.openrouter.model,
+    [
+      { role: "system", content: buildSystemPrompt(locale) },
+      { role: "user", content: prompt },
+    ],
+    locale
+  )) as Record<string, unknown>;
 
   if (!raw.imageUrl && partial.imageUrl) {
     raw.imageUrl = partial.imageUrl;

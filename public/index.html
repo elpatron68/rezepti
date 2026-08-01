@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rezepti — Rezepte aus dem Netz</title>
+  <title>R.O.S.T.</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -174,21 +174,19 @@
 
       <!-- Wordmark -->
       <div class="hero-rise delay-1 mb-6">
-        <span class="inline-block font-display text-sm tracking-[0.35em] uppercase text-warmgray/80 font-medium">
-          Rezept-Extraktor
+        <span class="inline-block font-display text-xs md:text-sm tracking-[0.2em] uppercase text-warmgray/80 font-medium" data-i18n="wordmark">
+          Rezepti-Obsidian-Synchthing-Tailscale
         </span>
       </div>
 
       <!-- Main title -->
-      <h1 class="hero-rise delay-2 font-display text-[clamp(2.8rem,7vw,5.2rem)] font-semibold leading-[1.05] tracking-tight mb-6 text-espresso">
-        Jedes Rezept.<br>
-        <span class="italic text-paprika">Einen Link entfernt.</span>
+      <h1 class="hero-rise delay-2 font-display text-[clamp(3.2rem,8vw,5.8rem)] font-semibold leading-[1.05] tracking-tight mb-6 text-espresso">
+        R.O.S.T.
       </h1>
 
       <!-- Subtitle -->
-      <p class="hero-rise delay-3 text-warmgray text-lg md:text-xl max-w-lg mx-auto mb-10 leading-relaxed font-body">
-        Füge eine URL ein — von YouTube, Instagram, TikTok oder jeder Webseite —
-        und Rezepti extrahiert das Rezept direkt nach&nbsp;Obsidian.
+      <p class="hero-rise delay-3 text-warmgray text-lg md:text-xl max-w-lg mx-auto mb-10 leading-relaxed font-body" data-i18n-html="subtitle">
+        Paste a URL — from YouTube, Instagram, TikTok, or any website — and R.O.S.T. extracts the recipe straight to&nbsp;Obsidian.
       </p>
 
       <!-- URL Input -->
@@ -212,15 +210,16 @@
             type="submit"
             id="submit-btn"
             class="btn-extract px-7 py-4 rounded-2xl text-white font-semibold text-lg disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none whitespace-nowrap"
+            data-i18n="extract"
           >
-            Extrahieren
+            Extract
           </button>
         </div>
       </form>
 
       <!-- Platform badges -->
       <div class="hero-rise delay-5 flex items-center justify-center gap-3 flex-wrap">
-        <span class="text-warmgray/50 text-sm mr-1">Unterstützt</span>
+        <span class="text-warmgray/50 text-sm mr-1" data-i18n="supported">Supported</span>
 
         <!-- YouTube -->
         <div class="platform-icon flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/60 backdrop-blur-sm border border-espresso/[0.06] cursor-default">
@@ -274,17 +273,17 @@
       <div class="hero-fade delay-6 mt-16 flex items-center justify-center gap-8 text-warmgray/50 text-xs tracking-wide uppercase">
         <span class="flex items-center gap-2">
           <span class="w-6 h-6 rounded-full bg-paprika/10 flex items-center justify-center text-paprika text-[10px] font-bold font-display">1</span>
-          Link einfügen
+          <span data-i18n="step1">Paste link</span>
         </span>
         <span class="text-warmgray/20">/</span>
         <span class="flex items-center gap-2">
           <span class="w-6 h-6 rounded-full bg-paprika/10 flex items-center justify-center text-paprika text-[10px] font-bold font-display">2</span>
-          KI extrahiert
+          <span data-i18n="step2">AI extracts</span>
         </span>
         <span class="text-warmgray/20">/</span>
         <span class="flex items-center gap-2">
           <span class="w-6 h-6 rounded-full bg-paprika/10 flex items-center justify-center text-paprika text-[10px] font-bold font-display">3</span>
-          In Obsidian speichern
+          <span data-i18n="step3">Save to Obsidian</span>
         </span>
       </div>
     </div>
@@ -309,7 +308,7 @@
             <span class="loading-dot w-2 h-2 bg-paprika rounded-full inline-block"></span>
             <span class="loading-dot w-2 h-2 bg-paprika rounded-full inline-block"></span>
           </div>
-          <span id="progress-text" class="text-warmgray font-medium">Starte...</span>
+          <span id="progress-text" class="text-warmgray font-medium" data-i18n="progressStarting">Starting...</span>
         </div>
         <div id="progress-log" class="space-y-1 text-sm text-warmgray/70 max-h-40 overflow-y-auto font-body"></div>
       </div>
@@ -318,7 +317,7 @@
     <!-- Error -->
     <div id="error" class="hidden mb-8">
       <div class="bg-red-50/80 backdrop-blur-sm rounded-2xl border border-red-200/60 p-6">
-        <h3 class="text-red-800 font-semibold mb-1 font-display">Fehler</h3>
+        <h3 class="text-red-800 font-semibold mb-1 font-display" data-i18n="errorTitle">Error</h3>
         <p id="error-text" class="text-red-600 font-body"></p>
       </div>
     </div>
@@ -340,11 +339,11 @@
           <div id="recipe-meta" class="flex flex-wrap gap-2 mb-8"></div>
 
           <!-- Zutaten -->
-          <h3 class="text-lg font-display font-semibold text-espresso/80 mb-3">Zutaten</h3>
+          <h3 class="text-lg font-display font-semibold text-espresso/80 mb-3" data-i18n="ingredients">Ingredients</h3>
           <ul id="recipe-ingredients" class="list-none space-y-2 text-espresso/70 mb-8 font-body"></ul>
 
           <!-- Zubereitung -->
-          <h3 class="text-lg font-display font-semibold text-espresso/80 mb-3">Zubereitung</h3>
+          <h3 class="text-lg font-display font-semibold text-espresso/80 mb-3" data-i18n="instructions">Instructions</h3>
           <ol id="recipe-steps" class="list-none space-y-3 text-espresso/70 mb-8 font-body counter-reset-steps"></ol>
 
           <!-- Obsidian link -->
@@ -355,9 +354,9 @@
               class="btn-obsidian inline-flex items-center gap-2 px-5 py-3 rounded-xl text-white font-semibold font-body"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M12.37 2.05c-.22-.07-.46-.05-.66.07L5.2 5.7c-.35.2-.57.57-.57.97v10.66c0 .4.22.77.57.97l6.51 3.58c.2.11.44.14.66.07.22-.07.4-.22.51-.42l6.9-12.7c.15-.28.12-.62-.08-.87-.2-.25-.51-.37-.83-.3l-6.5.36z" fill="white"/>
+                <path d="M12.37 2.05c-.22-.07-.46-.05-.66.07L5.2 5.7c-.35.2-.57.57-.97v10.66c0 .4.22.77.57.97l6.51 3.58c.2.11.44.14.66.07.22-.07.4-.22.51-.42l6.9-12.7c.15-.28.12-.62-.08-.87-.2-.25-.51-.37-.83-.3l-6.5.36z" fill="white"/>
               </svg>
-              In Obsidian ansehen &rarr;
+              <span data-i18n="viewInObsidian">View in Obsidian →</span>
             </a>
           </div>
         </div>
@@ -365,7 +364,9 @@
     </div>
   </section>
 
+  <script src="/public/i18n.js"></script>
   <script>
+    const { locale, t } = window.i18n;
     const form = document.getElementById('form');
     const urlInput = document.getElementById('url-input');
     const submitBtn = document.getElementById('submit-btn');
@@ -392,7 +393,9 @@
       progress.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
       try {
-        const evtSource = new EventSource(`/api/extract?url=${encodeURIComponent(url)}`);
+        const evtSource = new EventSource(
+          `/api/extract?url=${encodeURIComponent(url)}&lang=${encodeURIComponent(locale)}`
+        );
         let settled = false;
 
         const finish = () => {
@@ -426,11 +429,11 @@
 
         evtSource.onerror = () => {
           if (settled) return;
-          showError('Verbindung zum Server verloren.');
+          showError(t('connectionLost'));
           finish();
         };
       } catch (err) {
-        showError(err.message || 'Unbekannter Fehler');
+        showError(err.message || t('unknownError'));
         submitBtn.disabled = false;
         progress.classList.add('hidden');
       }
@@ -445,17 +448,9 @@
     }
 
     function stageLabel(stage) {
-      const labels = {
-        classifying: 'Analyse',
-        fetching: 'Abrufen',
-        transcribing: 'Transkription',
-        analyzing_image: 'Bildanalyse',
-        extracting: 'Extraktion',
-        exporting: 'Export',
-        done: 'Fertig',
-        error: 'Fehler',
-      };
-      return labels[stage] || stage;
+      const key = `stage.${stage}`;
+      const label = t(key);
+      return label === key ? stage : label;
     }
 
     function showError(msg) {
@@ -494,7 +489,7 @@
       };
       addTag(recipe.duration, 'bg-saffron/20 text-saffron-dark');
       if (recipe.calories) addTag(`${recipe.calories} kcal`, 'bg-green-100/80 text-green-800');
-      if (recipe.servings) addTag(`${recipe.servings} Portionen`, 'bg-paprika/10 text-paprika-dark');
+      if (recipe.servings) addTag(t('servings', { count: recipe.servings }), 'bg-paprika/10 text-paprika-dark');
       recipe.tags.forEach(t => addTag(t, 'bg-espresso/5 text-warmgray'));
 
       // Ingredients

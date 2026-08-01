@@ -44,23 +44,21 @@ export interface SchemaOrgRecipe {
 // --- Recipe Data (LLM output / final structure) ---
 
 export const RecipeDataSchema = z.object({
-  name: z.string().describe("Rezeptname auf Deutsch"),
+  name: z.string().describe("Recipe name in the output language"),
   duration: z
-    .enum(["kurz", "mittel", "lang"])
-    .describe("Zubereitungsdauer: kurz (<20min), mittel (20-60min), lang (>60min)"),
-  tags: z
-    .array(z.string())
-    .describe("Tags auf Deutsch, z.B. Pasta, Vegan, Asiatisch"),
+    .enum(["kurz", "mittel", "lang", "short", "medium", "long"])
+    .describe("Prep time: short/kurz (<20min), medium/mittel (20-60min), long/lang (>60min)"),
+  tags: z.array(z.string()).describe("Recipe tags in the output language"),
   imageUrl: z.string().optional().describe("URL zum Rezeptfoto"),
   calories: z.number().optional().describe("Geschätzte kcal pro Portion"),
   emoji: z.string().describe("Ein passendes Emoji für das Rezept"),
   servings: z.string().optional().describe("Anzahl Portionen"),
   ingredients: z
     .array(z.string())
-    .describe("Zutatenliste auf Deutsch, metrische Einheiten (ml, g, kg)"),
+    .describe("Ingredient list in the output language, metric units"),
   steps: z
     .array(z.string())
-    .describe("Zubereitungsschritte auf Deutsch, nummeriert"),
+    .describe("Instructions in the output language, numbered"),
 });
 
 export type RecipeData = z.infer<typeof RecipeDataSchema>;

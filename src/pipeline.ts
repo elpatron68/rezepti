@@ -19,6 +19,7 @@ import type {
   PipelineResult,
   RecipeData,
 } from "./types.js";
+import { type Locale, t } from "./i18n.js";
 
 type EventCallback = (event: PipelineEvent) => void | Promise<void>;
 
@@ -28,23 +29,27 @@ async function emit(cb: EventCallback, event: PipelineEvent) {
 
 export async function processURL(
   rawUrl: string,
-  onEvent: EventCallback
+  onEvent: EventCallback,
+  locale: Locale = "en"
 ): Promise<PipelineResult> {
   const tempDir = createTempDir();
 
   try {
     // Step 1: Classify URL
-    await emit(onEvent, { stage: "classifying", message: "URL wird analysiert..." });
+    await emit(onEvent, {
+      stage: "classifying",
+      message: t(locale, "pipeline.analyzingUrl"),
+    });
     const classified = classifyURL(rawUrl);
     await emit(onEvent, {
       stage: "classifying",
-      message: `Erkannt als: ${classified.type}`,
+      message: t(locale, "pipeline.detectedAs", { type: classified.type }),
     });
 
     // Step 2: Fetch content
     await emit(onEvent, {
       stage: "fetching",
-      message: `Inhalte werden abgerufen (${classified.type})...`,
+      message: t(locale, "pipeline.fetchingContent", { type: classified.type }),
     });
     let bundle: ContentBundle;
 
@@ -64,7 +69,10 @@ export async function processURL(
         break;
     }
 
-    await emit(onEvent, { stage: "fetching", message: "Inhalte abgerufen." });
+    await emit(onEvent, {
+      stage: "fetching",
+      message: t(locale, "pipeline.contentFetched"),
+    });
 
     // Step 3: Determine extraction path
     let recipe: RecipeData;
@@ -74,29 +82,29 @@ export async function processURL(
     if (bundle.schemaRecipe) {
       await emit(onEvent, {
         stage: "extracting",
-        message: "Schema.org-Rezept gefunden, wird verarbeitet...",
+        message: t(locale, "pipeline.schemaFound"),
       });
       const partial = schemaToRecipeData(bundle.schemaRecipe);
       if (partial && partial.ingredients && partial.ingredients.length > 0) {
         await emit(onEvent, {
           stage: "extracting",
-          message: "Rezept wird übersetzt und konvertiert...",
+          message: t(locale, "pipeline.refiningRecipe"),
         });
-        recipe = await refineRecipe(partial);
+        recipe = await refineRecipe(partial, locale);
       } else {
-        const result = await extractFromBundle(bundle, tempDir, onEvent);
+        const result = await extractFromBundle(bundle, tempDir, onEvent, locale);
         recipe = result.recipe;
         transcript = result.transcript;
       }
     } else {
-      const result = await extractFromBundle(bundle, tempDir, onEvent);
+      const result = await extractFromBundle(bundle, tempDir, onEvent, locale);
       recipe = result.recipe;
       transcript = result.transcript;
     }
 
     await emit(onEvent, {
       stage: "extracting",
-      message: `Rezept extrahiert: ${recipe.name}`,
+      message: t(locale, "pipeline.recipeExtracted", { name: recipe.name }),
       data: recipe,
     });
 
@@ -105,26 +113,33 @@ export async function processURL(
     if (config.obsidian.vaultPath) {
       await emit(onEvent, {
         stage: "exporting",
-        message: "Rezept wird nach Obsidian exportiert...",
+        message: t(locale, "pipeline.exportingToObsidian"),
       });
-      obsidianUrl = await createRecipeNote(recipe, classified.url, transcript);
+      obsidianUrl = await createRecipeNote(
+        recipe,
+        classified.url,
+        locale,
+        transcript
+      );
       await emit(onEvent, {
         stage: "exporting",
-        message: "Obsidian-Notiz erstellt!",
+        message: t(locale, "pipeline.obsidianNoteCreated"),
         data: { url: obsidianUrl },
       });
     }
 
     await emit(onEvent, {
       stage: "done",
-      message: "Fertig!",
+      message: t(locale, "pipeline.done"),
       data: { recipe, obsidianUrl },
     });
 
     return { success: true, recipe, obsidianUrl };
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "Unbekannter Fehler";
+      error instanceof Error
+        ? error.message
+        : t(locale, "pipeline.unknownError");
     await emit(onEvent, { stage: "error", message });
     return { success: false, error: message };
   } finally {
@@ -140,7 +155,8 @@ interface ExtractionResult {
 async function extractFromBundle(
   bundle: ContentBundle,
   tempDir: string,
-  onEvent: EventCallback
+  onEvent: EventCallback,
+  locale: Locale
 ): Promise<ExtractionResult> {
   // Priority 1: Use subtitles or text content
   const textContent =
@@ -149,9 +165,13 @@ async function extractFromBundle(
   if (textContent.length > 50) {
     await emit(onEvent, {
       stage: "extracting",
-      message: "Rezept wird aus Text extrahiert...",
+      message: t(locale, "pipeline.extractingFromText"),
     });
-    const recipe = await extractRecipeFromText(textContent, bundle.imageUrls[0]);
+    const recipe = await extractRecipeFromText(
+      textContent,
+      locale,
+      bundle.imageUrls[0]
+    );
     // Include subtitles as transcript (they came from a video)
     return { recipe, transcript: bundle.subtitles };
   }
@@ -160,20 +180,24 @@ async function extractFromBundle(
   if (bundle.audioPath) {
     await emit(onEvent, {
       stage: "transcribing",
-      message: "Audio wird transkribiert (Whisper)...",
+      message: t(locale, "pipeline.transcribingAudio"),
     });
     const transcript = await transcribeAudio(bundle.audioPath, tempDir);
     await emit(onEvent, {
       stage: "transcribing",
-      message: "Transkription abgeschlossen.",
+      message: t(locale, "pipeline.transcriptionDone"),
     });
 
     if (transcript.length > 50) {
       await emit(onEvent, {
         stage: "extracting",
-        message: "Rezept wird aus Transkription extrahiert...",
+        message: t(locale, "pipeline.extractingFromTranscript"),
       });
-      const recipe = await extractRecipeFromText(transcript, bundle.imageUrls[0]);
+      const recipe = await extractRecipeFromText(
+        transcript,
+        locale,
+        bundle.imageUrls[0]
+      );
       return { recipe, transcript };
     }
   }
@@ -183,13 +207,15 @@ async function extractFromBundle(
     const imageUrl = bundle.imageUrls[0];
     await emit(onEvent, {
       stage: "analyzing_image",
-      message: "Bild wird mit Vision-Modell analysiert...",
+      message: t(locale, "pipeline.analyzingImage"),
     });
-    const recipe = await extractRecipeFromImage(imageUrl, bundle.description);
+    const recipe = await extractRecipeFromImage(
+      imageUrl,
+      locale,
+      bundle.description
+    );
     return { recipe };
   }
 
-  throw new Error(
-    "Kein Rezept-Inhalt gefunden. Weder Text, Audio noch Bilder verfügbar."
-  );
+  throw new Error(t(locale, "pipeline.noContentFound"));
 }
