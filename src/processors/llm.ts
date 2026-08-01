@@ -21,6 +21,7 @@ function buildSystemPrompt(locale: Locale): string {
 5. Wähle passende deutsche Tags (z.B. Pasta, Vegan, Asiatisch, Schnell, Dessert).
 6. Wähle ein passendes Emoji für das Rezept.
 7. Bestimme die Zubereitungsdauer: "kurz" (<20min), "mittel" (20-60min), "lang" (>60min).
+8. Erfinde KEINE Bild-URLs. Lasse imageUrl weg, wenn keine echte URL im Inhalt steht.
 
 Antworte NUR mit dem JSON-Objekt, kein zusätzlicher Text.`;
   }
@@ -40,8 +41,44 @@ Antworte NUR mit dem JSON-Objekt, kein zusätzlicher Text.`;
 5. Choose appropriate English tags (e.g. Pasta, Vegan, Asian, Quick, Dessert).
 6. Choose a fitting emoji for the recipe.
 7. Set prep duration: "short" (<20min), "medium" (20-60min), "long" (>60min).
+8. Do NOT invent image URLs. Omit imageUrl unless a real URL appears in the content.
 
 Reply ONLY with the JSON object, no extra text.`;
+}
+
+/** True for http(s) URLs that are not common LLM placeholders. */
+function isUsableImageUrl(url: unknown): url is string {
+  if (typeof url !== "string" || !url.trim()) return false;
+  try {
+    const parsed = new URL(url.trim());
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (host === "example.com" || host.endsWith(".example")) return false;
+    if (
+      /placeholder|placehold\.it|placekitten|dummyimage|via\.placeholder/i.test(
+        host + parsed.pathname
+      )
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Prefer a real source image (thumbnail/schema) over LLM hallucinations. */
+function resolveImageUrl(
+  llmUrl: unknown,
+  existingImageUrl?: string
+): string | undefined {
+  if (existingImageUrl && isUsableImageUrl(existingImageUrl)) {
+    return existingImageUrl;
+  }
+  if (isUsableImageUrl(llmUrl)) return llmUrl.trim();
+  return undefined;
 }
 
 function buildRecipeJsonSchema(locale: Locale) {
@@ -163,9 +200,9 @@ export async function extractRecipeFromText(
     locale
   )) as Record<string, unknown>;
 
-  if (!raw.imageUrl && existingImageUrl) {
-    raw.imageUrl = existingImageUrl;
-  }
+  const imageUrl = resolveImageUrl(raw.imageUrl, existingImageUrl);
+  if (imageUrl) raw.imageUrl = imageUrl;
+  else delete raw.imageUrl;
 
   return RecipeDataSchema.parse(raw);
 }
@@ -199,9 +236,9 @@ export async function extractRecipeFromImage(
     locale
   )) as Record<string, unknown>;
 
-  if (!raw.imageUrl) {
-    raw.imageUrl = imageUrl;
-  }
+  const resolved = resolveImageUrl(raw.imageUrl, imageUrl);
+  if (resolved) raw.imageUrl = resolved;
+  else delete raw.imageUrl;
 
   return RecipeDataSchema.parse(raw);
 }
@@ -228,9 +265,9 @@ export async function refineRecipe(
     locale
   )) as Record<string, unknown>;
 
-  if (!raw.imageUrl && partial.imageUrl) {
-    raw.imageUrl = partial.imageUrl;
-  }
+  const imageUrl = resolveImageUrl(raw.imageUrl, partial.imageUrl);
+  if (imageUrl) raw.imageUrl = imageUrl;
+  else delete raw.imageUrl;
 
   return RecipeDataSchema.parse(raw);
 }
