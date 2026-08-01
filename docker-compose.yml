@@ -35,6 +35,7 @@ services:
       OBSIDIAN_VAULT_PATH: /vault
       OBSIDIAN_RECIPES_FOLDER: ${OBSIDIAN_RECIPES_FOLDER:-Rezepte}
       YTDLP_PROXY: ${YTDLP_PROXY:-}
+      SYNCTHING_UI_PORT: ${SYNCTHING_UI_PORT:-8384}
       PORT: "3000"
     volumes:
       - ${OBSIDIAN_HOST_PATH:-./obsidian-vault}:/vault:z

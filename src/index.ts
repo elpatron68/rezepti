@@ -85,6 +85,13 @@ app.get("/api/extract", async (c) => {
   });
 });
 
+// Public frontend config (no secrets)
+app.get("/api/config", (c) => {
+  return c.json({
+    syncthingUiPort: config.syncthingUiPort,
+  });
+});
+
 // Health check
 app.get("/api/health", async (c) => {
   const checks: Record<string, boolean> = {

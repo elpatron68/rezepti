@@ -17,5 +17,7 @@ export const config = {
     /** http(s):// or socks5:// proxy for yt-dlp (YouTube/Instagram/TikTok) */
     proxy: process.env.YTDLP_PROXY || "",
   },
+  /** Host port of the Syncthing Web-UI (same as Docker SYNCTHING_UI_PORT) */
+  syncthingUiPort: parseInt(process.env.SYNCTHING_UI_PORT || "8384", 10),
   port: parseInt(process.env.PORT || "3000", 10),
 } as const;

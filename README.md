@@ -105,7 +105,7 @@ Nur nötig, wenn kein Host-Syncthing Port 8384 belegt:
 docker compose --profile syncthing up -d
 ```
 
-UI: [http://localhost:8384](http://localhost:8384) — Ordner `/data1` freigeben.
+UI: [http://localhost:8384](http://localhost:8384) (Port via `SYNCTHING_UI_PORT`) — Ordner `/data1` freigeben. Im Frontend erscheint ein Link zur Syncthing-UI auf demselben Host.
 
 ## Installation ohne Docker
 
@@ -147,6 +147,10 @@ Streamt den Fortschritt via Server-Sent Events (SSE).
 ```bash
 curl -N "http://localhost:3000/api/extract?url=https://example.com/recipe"
 ```
+
+### `GET /api/config`
+
+Öffentliche Frontend-Config (z. B. `syncthingUiPort` aus `SYNCTHING_UI_PORT`).
 
 ### `GET /api/health`
 
@@ -281,7 +285,7 @@ Only if host Syncthing is not using port 8384:
 docker compose --profile syncthing up -d
 ```
 
-UI: [http://localhost:8384](http://localhost:8384) — share folder `/data1`.
+UI: [http://localhost:8384](http://localhost:8384) (port via `SYNCTHING_UI_PORT`) — share folder `/data1`. The frontend shows a link to the Syncthing UI on the same host.
 
 ## Installation without Docker
 
@@ -319,6 +323,10 @@ npm run build && npm start
 Streams progress via Server-Sent Events (SSE).
 
 **Events:** `classifying` → `fetching` → `transcribing` → `extracting` → `exporting` → `done` (errors: `fail`)
+
+### `GET /api/config`
+
+Public frontend config (e.g. `syncthingUiPort` from `SYNCTHING_UI_PORT`).
 
 ### `GET /api/health`
 
