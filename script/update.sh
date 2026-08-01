@@ -45,9 +45,11 @@ Umgebung:
 EOF
 }
 
+COMPOSE_FILES=(-f docker-compose.yml)
+PROFILE_ARGS=()
+
 compose() {
-  # shellcheck disable=SC2086
-  docker compose ${PROFILE_ARGS:+${PROFILE_ARGS}} "$@"
+  docker compose "${COMPOSE_FILES[@]}" "${PROFILE_ARGS[@]+"${PROFILE_ARGS[@]}"}" "$@"
 }
 
 load_env_port() {
@@ -65,11 +67,19 @@ load_env_port() {
 }
 
 detect_syncthing_profile() {
-  PROFILE_ARGS=""
+  COMPOSE_FILES=(-f docker-compose.yml)
+  PROFILE_ARGS=()
+  local want=0
   if [[ -f .env ]] && grep -Eq '^[[:space:]]*COMPOSE_PROFILES=.*(^|[,])syncthing([,]|$)' .env; then
-    PROFILE_ARGS="--profile syncthing"
+    want=1
   elif docker ps --format '{{.Names}}' 2>/dev/null | grep -qx 'rezepti-syncthing'; then
-    PROFILE_ARGS="--profile syncthing"
+    want=1
+  fi
+  if [[ "${want}" -eq 1 ]]; then
+    PROFILE_ARGS=(--profile syncthing)
+    if [[ -f docker-compose.syncthing.yml ]]; then
+      COMPOSE_FILES+=(-f docker-compose.syncthing.yml)
+    fi
   fi
 }
 
@@ -124,8 +134,8 @@ update_local() {
   ok "$(git rev-parse --short HEAD) — $(git log -1 --pretty=format:'%s')"
 
   detect_syncthing_profile
-  if [[ -n "${PROFILE_ARGS}" ]]; then
-    ok "Syncthing-Profil aktiv"
+  if ((${#PROFILE_ARGS[@]})); then
+    ok "Syncthing-Profil aktiv (${COMPOSE_FILES[*]} ${PROFILE_ARGS[*]})"
   else
     ok "Ohne Syncthing-Profil"
   fi

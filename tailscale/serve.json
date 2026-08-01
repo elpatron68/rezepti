@@ -2,6 +2,9 @@
   "TCP": {
     "443": {
       "HTTPS": true
+    },
+    "8384": {
+      "HTTPS": true
     }
   },
   "Web": {
@@ -9,6 +12,13 @@
       "Handlers": {
         "/": {
           "Proxy": "http://127.0.0.1:3000"
+        }
+      }
+    },
+    "${TS_CERT_DOMAIN}:8384": {
+      "Handlers": {
+        "/": {
+          "Proxy": "http://127.0.0.1:8384"
         }
       }
     }

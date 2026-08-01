@@ -400,8 +400,10 @@
       .then((cfg) => {
         const port = Number(cfg.syncthingUiPort);
         if (!port) return;
+        // Tailscale Serve terminiert TLS auf :8384; lokal bleibt HTTP
+        const proto = location.protocol === 'https:' ? 'https' : 'http';
         const link = document.getElementById('syncthing-link');
-        link.href = `http://${location.hostname}:${port}`;
+        link.href = `${proto}://${location.hostname}:${port}`;
         link.classList.remove('hidden');
       })
       .catch(() => {});

@@ -31,7 +31,7 @@ flowchart TD
 |---------|--------|
 | **tailscale** | Sidecar mit Auth-Key; Serve proxied HTTPS auf Rezepti (`127.0.0.1:3000`) |
 | **rezepti** | Extraktion + OpenRouter + Markdown-Export; `network_mode: service:tailscale` |
-| **syncthing** | Optional (`--profile syncthing`); teilt denselben Vault-Pfad |
+| **syncthing** | Optional (`--profile syncthing` + `docker-compose.syncthing.yml`); Tailscale-Netns, Serve `:8384` |
 
 Lokal bleibt die App unter [http://localhost:3000](http://localhost:3000) erreichbar. Im Tailnet unter `https://<TS_HOSTNAME>.<tailnet>.ts.net`.
 
@@ -99,13 +99,19 @@ Serve-Config: [`tailscale/serve.json`](tailscale/serve.json). State liegt im Vol
 
 ### Optionaler Syncthing-Container
 
-Nur nötig, wenn kein Host-Syncthing Port 8384 belegt:
+Läuft im Tailscale-Netns, damit die UI im Tailnet per Serve erreichbar ist (`https://<host>:8384`). Nur starten, wenn kein Host-Syncthing Port 8384 belegt:
 
 ```bash
-docker compose --profile syncthing up -d
+docker compose -f docker-compose.yml -f docker-compose.syncthing.yml --profile syncthing up -d
 ```
 
-UI: [http://localhost:8384](http://localhost:8384) (Port via `SYNCTHING_UI_PORT`) — Ordner `/data1` freigeben. Im Frontend erscheint ein Link zur Syncthing-UI auf demselben Host.
+Oder in `.env`: `COMPOSE_PROFILES=syncthing` und dieselbe `-f`-Kombination nutzen.
+
+- Lokal/LAN: [http://localhost:8384](http://localhost:8384)
+- Tailnet: `https://<TS_HOSTNAME>.<tailnet>.ts.net:8384`
+- Vault-Ordner im Container: `/data1`
+
+Das Frontend zeigt den Syncthing-Link nur, wenn die UI erreichbar ist.
 
 ## Installation ohne Docker
 
@@ -211,7 +217,7 @@ flowchart TD
 |---------|------|
 | **tailscale** | Sidecar with auth key; Serve proxies HTTPS to Rezepti (`127.0.0.1:3000`) |
 | **rezepti** | Extraction + OpenRouter + Markdown export; `network_mode: service:tailscale` |
-| **syncthing** | Optional (`--profile syncthing`); shares the same vault path |
+| **syncthing** | Optional (`--profile syncthing` + `docker-compose.syncthing.yml`); Tailscale netns, Serve `:8384` |
 
 Local access stays at [http://localhost:3000](http://localhost:3000). On the tailnet: `https://<TS_HOSTNAME>.<tailnet>.ts.net`.
 
@@ -279,13 +285,19 @@ Point `OBSIDIAN_HOST_PATH` at your existing Obsidian folder (the one Syncthing m
 
 ### Optional Syncthing container
 
-Only if host Syncthing is not using port 8384:
+Runs in the Tailscale netns so the UI is reachable on the tailnet via Serve (`https://<host>:8384`). Only if host Syncthing is not using port 8384:
 
 ```bash
-docker compose --profile syncthing up -d
+docker compose -f docker-compose.yml -f docker-compose.syncthing.yml --profile syncthing up -d
 ```
 
-UI: [http://localhost:8384](http://localhost:8384) (port via `SYNCTHING_UI_PORT`) — share folder `/data1`. The frontend shows a link to the Syncthing UI on the same host.
+Or set `COMPOSE_PROFILES=syncthing` in `.env` and use the same `-f` files.
+
+- Local/LAN: [http://localhost:8384](http://localhost:8384)
+- Tailnet: `https://<TS_HOSTNAME>.<tailnet>.ts.net:8384`
+- Vault folder in the container: `/data1`
+
+The frontend only shows the Syncthing link when the UI is reachable.
 
 ## Installation without Docker
 

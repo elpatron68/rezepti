@@ -5,6 +5,7 @@ import { join, extname } from "node:path";
 import { config } from "./config.js";
 import { processURL } from "./pipeline.js";
 import { ensureVault, isVaultReady } from "./obsidian.js";
+import { isSyncthingUiReachable } from "./syncthing.js";
 import { resolveLocale, t } from "./i18n.js";
 import type { PipelineEvent } from "./types.js";
 import { streamSSE } from "hono/streaming";
@@ -86,9 +87,10 @@ app.get("/api/extract", async (c) => {
 });
 
 // Public frontend config (no secrets)
-app.get("/api/config", (c) => {
+app.get("/api/config", async (c) => {
+  const syncthingUi = await isSyncthingUiReachable();
   return c.json({
-    syncthingUiPort: config.syncthingUiPort,
+    syncthingUiPort: syncthingUi ? config.syncthingUiPort : null,
   });
 });
 

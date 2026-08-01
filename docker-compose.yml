@@ -1,5 +1,5 @@
 services:
-  # Tailscale Sidecar — Serve proxied HTTPS to Rezepti on the tailnet
+  # Tailscale Sidecar — Serve proxied HTTPS to Rezepti (+ optional Syncthing UI) on the tailnet
   tailscale:
     image: tailscale/tailscale:latest
     container_name: rezepti-tailscale
@@ -16,7 +16,7 @@ services:
       - tailscale-state:/var/lib/tailscale
       - ./tailscale:/config:ro,z
     ports:
-      # Localhost access (shared netns with rezepti)
+      # Localhost / LAN access to Rezepti (shared netns)
       - "${REZEPTI_PORT:-3000}:3000"
 
   rezepti:
@@ -40,13 +40,16 @@ services:
     volumes:
       - ${OBSIDIAN_HOST_PATH:-./obsidian-vault}:/vault:z
 
-  # Optional — nur starten, wenn kein Host-Syncthing läuft:
-  #   docker compose --profile syncthing up -d
+  # Optional — teilt das Tailscale-Netns (UI per Serve auf :8384):
+  #   docker compose -f docker-compose.yml -f docker-compose.syncthing.yml --profile syncthing up -d
   syncthing:
     profiles: ["syncthing"]
     image: lscr.io/linuxserver/syncthing:latest
     container_name: rezepti-syncthing
     restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on:
+      - tailscale
     environment:
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
@@ -54,11 +57,6 @@ services:
     volumes:
       - syncthing-config:/config
       - ${OBSIDIAN_HOST_PATH:-./obsidian-vault}:/data1:z
-    ports:
-      - "${SYNCTHING_UI_PORT:-8384}:8384"
-      - "${SYNCTHING_SYNC_PORT:-22000}:22000/tcp"
-      - "${SYNCTHING_SYNC_PORT:-22000}:22000/udp"
-      - "${SYNCTHING_DISCOVERY_PORT:-21027}:21027/udp"
 
 volumes:
   syncthing-config:

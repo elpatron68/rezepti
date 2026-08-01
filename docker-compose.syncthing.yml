@@ -1,0 +1,12 @@
+# LAN-/Host-Ports für Syncthing (nur mit --profile syncthing nötig).
+# Tailnet-UI läuft über Serve in serve.json — dafür reicht das gemeinsame Netns.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.syncthing.yml --profile syncthing up -d
+
+services:
+  tailscale:
+    ports:
+      - "${SYNCTHING_UI_PORT:-8384}:8384"
+      - "${SYNCTHING_SYNC_PORT:-22000}:22000/tcp"
+      - "${SYNCTHING_SYNC_PORT:-22000}:22000/udp"
+      - "${SYNCTHING_DISCOVERY_PORT:-21027}:21027/udp"
