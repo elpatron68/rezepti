@@ -8,27 +8,18 @@ R.O.S.T. extrahiert Rezepte aus URLs (YouTube, Instagram, TikTok, Web) und speic
 
 ## Architektur (Docker-Stack)
 
-```
-Browser / Tailnet
-        │
-        ▼
-┌───────────────────┐     shared netns      ┌──────────────────┐
-│  Tailscale Serve  │◄─────────────────────►│     Rezepti      │
-│  (HTTPS :443)     │   localhost:3000      │  Hono + yt-dlp   │
-└───────────────────┘                       └────────┬─────────┘
-                                                     │ schreibt .md
-                                                     ▼
-                                            ┌──────────────────┐
-                                            │ Obsidian Vault   │
-                                            │ (Host-Pfad)      │
-                                            └────────┬─────────┘
-                                                     │ optional
-                                                     ▼
-                                            ┌──────────────────┐
-                                            │ Syncthing        │
-                                            │ (Host oder       │
-                                            │  Compose-Profil) │
-                                            └──────────────────┘
+```mermaid
+flowchart TD
+    Browser["Browser / Tailnet"]
+    TS["Tailscale Serve<br/>(HTTPS :443)"]
+    ROST["R.O.S.T.<br/>Hono + yt-dlp"]
+    Vault["Obsidian Vault<br/>(Host-Pfad)"]
+    Sync["Syncthing<br/>(Host oder Compose-Profil)"]
+
+    Browser --> TS
+    TS <-->|shared netns<br/>localhost:3000| ROST
+    ROST -->|schreibt .md| Vault
+    Vault -.->|optional| Sync
 ```
 
 | Service | Rolle |
@@ -188,27 +179,18 @@ R.O.S.T. extracts recipes from URLs (YouTube, Instagram, TikTok, web) and saves 
 
 ## Architecture (Docker stack)
 
-```
-Browser / Tailnet
-        │
-        ▼
-┌───────────────────┐     shared netns      ┌──────────────────┐
-│  Tailscale Serve  │◄─────────────────────►│     Rezepti      │
-│  (HTTPS :443)     │   localhost:3000      │  Hono + yt-dlp   │
-└───────────────────┘                       └────────┬─────────┘
-                                                     │ writes .md
-                                                     ▼
-                                            ┌──────────────────┐
-                                            │ Obsidian Vault   │
-                                            │ (host path)      │
-                                            └────────┬─────────┘
-                                                     │ optional
-                                                     ▼
-                                            ┌──────────────────┐
-                                            │ Syncthing        │
-                                            │ (host or         │
-                                            │  Compose profile)│
-                                            └──────────────────┘
+```mermaid
+flowchart TD
+    Browser["Browser / Tailnet"]
+    TS["Tailscale Serve<br/>(HTTPS :443)"]
+    ROST["R.O.S.T.<br/>Hono + yt-dlp"]
+    Vault["Obsidian Vault<br/>(host path)"]
+    Sync["Syncthing<br/>(host or Compose profile)"]
+
+    Browser --> TS
+    TS <-->|shared netns<br/>localhost:3000| ROST
+    ROST -->|writes .md| Vault
+    Vault -.->|optional| Sync
 ```
 
 | Service | Role |
