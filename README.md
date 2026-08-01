@@ -13,11 +13,16 @@ flowchart TD
     Browser["Browser / Tailnet"]
     TS["Tailscale Serve<br/>(HTTPS :443)"]
     ROST["R.O.S.T.<br/>Hono + yt-dlp"]
+    Proxy["Proxy<br/>(optional YTDLP_PROXY)"]
+    Sources["YouTube / Instagram / TikTok / Web"]
     Vault["Obsidian Vault<br/>(Host-Pfad)"]
     Sync["Syncthing<br/>(Host oder Compose-Profil)"]
 
     Browser --> TS
     TS <-->|shared netns<br/>localhost:3000| ROST
+    ROST -->|yt-dlp| Sources
+    ROST -.->|optional| Proxy
+    Proxy -.-> Sources
     ROST -->|schreibt .md| Vault
     Vault -.->|optional| Sync
 ```
@@ -184,11 +189,16 @@ flowchart TD
     Browser["Browser / Tailnet"]
     TS["Tailscale Serve<br/>(HTTPS :443)"]
     ROST["R.O.S.T.<br/>Hono + yt-dlp"]
+    Proxy["Proxy<br/>(optional YTDLP_PROXY)"]
+    Sources["YouTube / Instagram / TikTok / Web"]
     Vault["Obsidian Vault<br/>(host path)"]
     Sync["Syncthing<br/>(host or Compose profile)"]
 
     Browser --> TS
     TS <-->|shared netns<br/>localhost:3000| ROST
+    ROST -->|yt-dlp| Sources
+    ROST -.->|optional| Proxy
+    Proxy -.-> Sources
     ROST -->|writes .md| Vault
     Vault -.->|optional| Sync
 ```
