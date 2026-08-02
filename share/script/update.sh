@@ -139,8 +139,20 @@ update_remote() {
   log "rsync ${SHARE_PKG_DIR}/ → ${SHARE_HOST}:${SHARE_DIR}/ (ohne .env)"
 
   # shellcheck disable=SC2029
-  ssh -o BatchMode=yes -o ConnectTimeout=15 "${SHARE_HOST}" \
-    "mkdir -p $(printf '%q' "${SHARE_DIR}")"
+  ssh -o BatchMode=yes -o ConnectTimeout=15 "${SHARE_HOST}" bash -s <<EOF
+set -euo pipefail
+mkdir -p $(printf '%q' "${SHARE_DIR}")
+if ! command -v rsync >/dev/null 2>&1; then
+  echo "==> rsync fehlt — installiere…"
+  if command -v apt-get >/dev/null 2>&1; then
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq rsync
+  else
+    echo "ERROR: rsync nicht installiert und kein apt-get" >&2
+    exit 1
+  fi
+fi
+EOF
 
   rsync -az --delete \
     -e "ssh -o BatchMode=yes -o ConnectTimeout=15" \
