@@ -19,5 +19,14 @@ export const config = {
   },
   /** Host port of the Syncthing Web-UI (same as Docker SYNCTHING_UI_PORT) */
   syncthingUiPort: parseInt(process.env.SYNCTHING_UI_PORT || "8384", 10),
+  /** Internal URL of the share app (other LXC); sharing enabled when URL + token set */
+  share: {
+    appUrl: (process.env.SHARE_APP_URL || "").replace(/\/$/, ""),
+    apiToken: process.env.SHARE_API_TOKEN || "",
+  },
   port: parseInt(process.env.PORT || "3000", 10),
 } as const;
+
+export function isShareConfigured(): boolean {
+  return Boolean(config.share.appUrl && config.share.apiToken);
+}

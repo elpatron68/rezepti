@@ -1,0 +1,17 @@
+services:
+  share:
+    build: .
+    container_name: rezepti-share
+    restart: unless-stopped
+    ports:
+      - "${SHARE_PORT:-3080}:3080"
+    environment:
+      SHARE_API_TOKEN: ${SHARE_API_TOKEN:?SHARE_API_TOKEN must be set}
+      SHARE_PUBLIC_BASE_URL: ${SHARE_PUBLIC_BASE_URL:?SHARE_PUBLIC_BASE_URL must be set}
+      PORT: "3080"
+      DATA_DIR: /data
+    volumes:
+      - share-data:/data
+
+volumes:
+  share-data:

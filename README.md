@@ -156,11 +156,50 @@ curl -N "http://localhost:3000/api/extract?url=https://example.com/recipe"
 
 ### `GET /api/config`
 
-Öffentliche Frontend-Config (z. B. `syncthingUiPort` aus `SYNCTHING_UI_PORT`).
+Öffentliche Frontend-Config (z. B. `syncthingUiPort`, `shareEnabled`).
+
+### `POST /api/share`
+
+Publiziert ein extrahiertes Rezept an die Share-App (Proxy; Token bleibt serverseitig). Body: `{ recipe, sourceUrl, locale? }` → `{ url }`.
 
 ### `GET /api/health`
 
-Prüft Server, OpenRouter-Key und Obsidian-Vault.
+Prüft Server, OpenRouter-Key, Obsidian-Vault und ob Share konfiguriert ist.
+
+## Share-App (außerhalb Tailnet)
+
+Separates Paket unter [`share/`](share/) — Deploy auf einem **anderen LXC**, erreichbar für R.O.S.T. über das interne Netz. Öffentlich nur **Einzel-Links** mit unguessable IDs (`/r/{id}`); kein Index, keine Galerie. Crawler werden per `robots.txt`, `X-Robots-Tag`, Meta-Robots und Bot-UA-Blockade ausgeschlossen.
+
+```mermaid
+flowchart LR
+  User["Browser Tailnet"]
+  Rost["R.O.S.T."]
+  Share["Share-App"]
+  DB["SQLite"]
+
+  User -->|"Teilen"| Rost
+  Rost -->|"POST /api/recipes<br/>Bearer Token"| Share
+  Share --> DB
+  User -->|"Bookmark /r/id"| Share
+```
+
+In der R.O.S.T.-`.env`:
+
+```env
+SHARE_APP_URL=http://10.0.0.x:3080
+SHARE_API_TOKEN=langes-gemeinsames-secret
+```
+
+Share-App (auf dem anderen LXC):
+
+```bash
+cd share
+cp .env.example .env
+# SHARE_API_TOKEN, SHARE_PUBLIC_BASE_URL setzen
+docker compose up -d --build
+```
+
+Öffentliches HTTPS über Reverse-Proxy auf dem Share-LXC (nicht Teil dieses Repos). `SHARE_PUBLIC_BASE_URL` ist die URL, die in Bookmarks/Zwischenablage landet.
 
 ## Tech-Stack
 
@@ -175,6 +214,7 @@ Prüft Server, OpenRouter-Key und Obsidian-Vault.
 - **Netz:** [Tailscale Serve](https://tailscale.com/kb/1312/serve) (Docker-Sidecar)
 - **Vault-Sync:** [Syncthing](https://syncthing.net/) (Host oder Compose-Profil)
 - **Frontend:** Vanilla JS + [Tailwind CSS](https://tailwindcss.com/) (CDN)
+- **Share:** separates Hono-Paket in [`share/`](share/) (SQLite, unguessable Links)
 
 ## Lizenz
 
@@ -338,11 +378,37 @@ Streams progress via Server-Sent Events (SSE).
 
 ### `GET /api/config`
 
-Public frontend config (e.g. `syncthingUiPort` from `SYNCTHING_UI_PORT`).
+Public frontend config (e.g. `syncthingUiPort`, `shareEnabled`).
+
+### `POST /api/share`
+
+Publishes an extracted recipe to the share app (proxy; token stays server-side). Body: `{ recipe, sourceUrl, locale? }` → `{ url }`.
 
 ### `GET /api/health`
 
-Checks server, OpenRouter key, and Obsidian vault.
+Checks server, OpenRouter key, Obsidian vault, and whether sharing is configured.
+
+## Share app (outside the tailnet)
+
+Separate package under [`share/`](share/) — deploy on **another LXC**, reachable from R.O.S.T. on the internal network. Public surface is **individual links** with unguessable IDs (`/r/{id}`) only; no index or gallery. Crawlers are blocked via `robots.txt`, `X-Robots-Tag`, meta robots, and bot User-Agent filtering.
+
+Set in R.O.S.T. `.env`:
+
+```env
+SHARE_APP_URL=http://10.0.0.x:3080
+SHARE_API_TOKEN=long-shared-secret
+```
+
+On the share LXC:
+
+```bash
+cd share
+cp .env.example .env
+# set SHARE_API_TOKEN, SHARE_PUBLIC_BASE_URL
+docker compose up -d --build
+```
+
+Terminate public HTTPS with a reverse proxy on the share host. `SHARE_PUBLIC_BASE_URL` is what users bookmark/copy.
 
 ## Tech Stack
 
@@ -357,6 +423,7 @@ Checks server, OpenRouter key, and Obsidian vault.
 - **Network:** [Tailscale Serve](https://tailscale.com/kb/1312/serve) (Docker sidecar)
 - **Vault sync:** [Syncthing](https://syncthing.net/) (host or Compose profile)
 - **Frontend:** Vanilla JS + [Tailwind CSS](https://tailwindcss.com/) (CDN)
+- **Share:** separate Hono package in [`share/`](share/) (SQLite, unguessable links)
 
 ## License
 

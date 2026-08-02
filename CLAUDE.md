@@ -44,6 +44,8 @@ The server (`src/index.ts`) exposes `GET /api/extract?url=...` which streams pro
 
 **Docker:** `Dockerfile` + `docker-compose.yml` run Tailscale (Serve sidecar), Rezepti, and optional Syncthing. Rezepti uses `network_mode: service:tailscale`. Mount `OBSIDIAN_HOST_PATH` at `/vault`.
 
+**Share app:** Separate package in `share/` deployed on another LXC (public HTTPS). R.O.S.T. proxies `POST /api/share` → share app `POST /api/recipes` over the internal network. Public surface is unguessable `/r/{id}` links only (no gallery).
+
 ## External CLI Dependencies
 
 These must be installed on the host (or are provided in the Docker image): `yt-dlp`, `ffmpeg`. Optional: `whisper-cpp`.
@@ -52,7 +54,7 @@ Whisper model path: `WHISPER_MODEL_PATH` or `~/.cache/whisper-cpp/models/ggml-la
 
 ## Configuration
 
-Copy `.env.example` to `.env`. Required: `OPENROUTER_API_KEY`, `TS_AUTHKEY` (for Docker). For local runs also `OBSIDIAN_VAULT_PATH`; for Docker use `OBSIDIAN_HOST_PATH`. Optional `YTDLP_PROXY` for yt-dlp on blocked VPS IPs. Default model: `google/gemini-2.5-flash`.
+Copy `.env.example` to `.env`. Required: `OPENROUTER_API_KEY`, `TS_AUTHKEY` (for Docker). For local runs also `OBSIDIAN_VAULT_PATH`; for Docker use `OBSIDIAN_HOST_PATH`. Optional `YTDLP_PROXY` for yt-dlp on blocked VPS IPs. Default model: `google/gemini-2.5-flash`. Optional sharing: `SHARE_APP_URL` + `SHARE_API_TOKEN` (same token as `share/.env`).
 
 ## Conventions
 

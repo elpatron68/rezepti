@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <title>{{TITLE}}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            body: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFFBF5',
+            espresso: '#1A0F0A',
+            paprika: { DEFAULT: '#C84B31', light: '#E8674D', dark: '#A33A24' },
+            saffron: { DEFAULT: '#ECAD4B', light: '#F2C97A', dark: '#D49A2E' },
+            warmgray: '#8B7355',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .grain::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0.3;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.4'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 256px 256px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    @keyframes hero-rise {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero-rise {
+      animation: hero-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .delay-1 { animation-delay: 0.05s; }
+    .delay-2 { animation-delay: 0.15s; }
+    .delay-3 { animation-delay: 0.25s; }
+    .btn-copy {
+      background: linear-gradient(135deg, #C84B31 0%, #A33A24 100%);
+      transition: all 0.25s ease;
+      box-shadow: 0 2px 8px -2px rgba(200, 75, 49, 0.35);
+    }
+    .btn-copy:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px -2px rgba(200, 75, 49, 0.45);
+    }
+    .btn-secondary {
+      background: rgba(26, 15, 10, 0.06);
+      transition: all 0.25s ease;
+    }
+    .btn-secondary:hover {
+      background: rgba(26, 15, 10, 0.1);
+    }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D4C4B0; border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-cream font-body text-espresso min-h-screen overflow-x-hidden">
+  <div class="relative grain min-h-screen">
+    <div class="absolute w-[300px] h-[300px] bg-saffron/[0.07] -top-16 -right-16 blur-3xl pointer-events-none"></div>
+    <div class="absolute w-[240px] h-[240px] bg-paprika/[0.06] -bottom-12 -left-12 blur-3xl pointer-events-none"></div>
+
+    <main class="relative z-10 max-w-2xl mx-auto px-4 py-10 sm:py-14" style="padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right));">
+      <p class="hero-rise delay-1 text-center text-xs tracking-[0.18em] uppercase text-warmgray/70 font-medium mb-8">
+        R.O.S.T. Share
+      </p>
+
+      <article class="hero-rise delay-2 bg-white/90 backdrop-blur-sm rounded-2xl border border-espresso/[0.06] overflow-hidden shadow-sm">
+        {{COVER}}
+
+        <div class="p-5 sm:p-8">
+          <div class="flex items-start sm:items-center gap-3 sm:gap-4 mb-5">
+            <span class="text-3xl sm:text-4xl shrink-0" aria-hidden="true">{{EMOJI}}</span>
+            <h1 class="text-xl sm:text-2xl font-display font-semibold text-espresso leading-snug text-left">{{NAME}}</h1>
+          </div>
+
+          <div class="flex flex-wrap gap-2 mb-8">{{META}}</div>
+
+          <h2 class="text-lg font-display font-semibold text-espresso/80 mb-3">{{INGREDIENTS_LABEL}}</h2>
+          <ul class="list-none space-y-2 text-espresso/70 mb-8 font-body">{{INGREDIENTS}}</ul>
+
+          <h2 class="text-lg font-display font-semibold text-espresso/80 mb-3">{{STEPS_LABEL}}</h2>
+          <ol class="list-none space-y-3 text-espresso/70 mb-8 font-body">{{STEPS}}</ol>
+
+          <p class="text-sm text-warmgray mb-6">
+            <span class="font-medium">{{SOURCE_LABEL}}:</span>
+            <a href="{{SOURCE_URL}}" class="underline decoration-paprika/30 hover:decoration-paprika break-all" rel="noopener noreferrer nofollow">{{SOURCE_URL}}</a>
+          </p>
+
+          <div class="pt-6 border-t border-espresso/[0.06] flex flex-col sm:flex-row flex-wrap gap-2">
+            <button type="button" id="copy-link" class="btn-copy inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-white font-semibold text-sm">
+              {{COPY_LINK}}
+            </button>
+            <button type="button" id="copy-md" class="btn-secondary inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-espresso font-semibold text-sm">
+              {{COPY_MD}}
+            </button>
+            <button type="button" id="copy-text" class="btn-secondary inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-espresso font-semibold text-sm">
+              {{COPY_TEXT}}
+            </button>
+          </div>
+          <p id="copy-feedback" class="mt-3 text-sm text-paprika font-medium min-h-[1.25rem]" aria-live="polite"></p>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script type="application/json" id="share-payload">{{PAYLOAD_JSON}}</script>
+  <script>
+    const payload = JSON.parse(document.getElementById('share-payload').textContent);
+    const feedback = document.getElementById('copy-feedback');
+    const labels = payload.labels;
+
+    async function copy(text, okMsg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        feedback.textContent = okMsg;
+      } catch {
+        feedback.textContent = labels.copyFailed;
+      }
+      setTimeout(() => { feedback.textContent = ''; }, 2500);
+    }
+
+    document.getElementById('copy-link').addEventListener('click', () => {
+      copy(payload.url, labels.copiedLink);
+    });
+    document.getElementById('copy-md').addEventListener('click', () => {
+      copy(payload.markdown, labels.copiedMd);
+    });
+    document.getElementById('copy-text').addEventListener('click', () => {
+      copy(payload.plainText, labels.copiedText);
+    });
+  </script>
+</body>
+</html>

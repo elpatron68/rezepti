@@ -146,6 +146,21 @@
       box-shadow: 0 4px 12px -2px rgba(26, 15, 10, 0.4);
     }
 
+    /* Share button */
+    .btn-share {
+      background: linear-gradient(135deg, #C84B31 0%, #A33A24 100%);
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 8px -2px rgba(200, 75, 49, 0.35);
+    }
+    .btn-share:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px -2px rgba(200, 75, 49, 0.45);
+    }
+    .btn-share:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     /* Mobile: prevent horizontal overflow from long wordmark / pills */
     .wordmark {
       max-width: 100%;
@@ -358,18 +373,43 @@
           <h3 class="text-lg font-display font-semibold text-espresso/80 mb-3" data-i18n="instructions">Instructions</h3>
           <ol id="recipe-steps" class="list-none space-y-3 text-espresso/70 mb-8 font-body counter-reset-steps"></ol>
 
-          <!-- Obsidian link -->
-          <div id="obsidian-link" class="hidden pt-6 border-t border-espresso/[0.06]">
-            <a
-              id="obsidian-url"
-              href="#"
-              class="btn-obsidian inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-3 rounded-xl text-white font-semibold font-body"
+          <!-- Actions -->
+          <div id="recipe-actions" class="pt-6 border-t border-espresso/[0.06] flex flex-col sm:flex-row flex-wrap gap-2">
+            <div id="obsidian-link" class="hidden">
+              <a
+                id="obsidian-url"
+                href="#"
+                class="btn-obsidian inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-3 rounded-xl text-white font-semibold font-body"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <path d="M12.37 2.05c-.22-.07-.46-.05-.66.07L5.2 5.7c-.35.2-.57.57-.97v10.66c0 .4.22.77.57.97l6.51 3.58c.2.11.44.14.66.07.22-.07.4-.22.51-.42l6.9-12.7c.15-.28.12-.62-.08-.87-.2-.25-.51-.37-.83-.3l-6.5.36z" fill="white"/>
+                </svg>
+                <span data-i18n="viewInObsidian">View in Obsidian →</span>
+              </a>
+            </div>
+            <button
+              type="button"
+              id="share-btn"
+              class="hidden btn-share inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-3 rounded-xl text-white font-semibold font-body"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M12.37 2.05c-.22-.07-.46-.05-.66.07L5.2 5.7c-.35.2-.57.57-.97v10.66c0 .4.22.77.57.97l6.51 3.58c.2.11.44.14.66.07.22-.07.4-.22.51-.42l6.9-12.7c.15-.28.12-.62-.08-.87-.2-.25-.51-.37-.83-.3l-6.5.36z" fill="white"/>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"/>
+                <circle cx="6" cy="12" r="3"/>
+                <circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
               </svg>
-              <span data-i18n="viewInObsidian">View in Obsidian →</span>
-            </a>
+              <span data-i18n="share">Share</span>
+            </button>
+          </div>
+          <div id="share-result" class="hidden mt-3">
+            <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+              <a id="share-url" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 text-sm text-paprika underline break-all font-body"></a>
+              <button type="button" id="share-copy-btn" class="btn-share shrink-0 px-4 py-2 rounded-xl text-white text-sm font-semibold font-body" data-i18n="shareCopyLink">
+                Copy share link
+              </button>
+            </div>
+            <p id="share-feedback" class="mt-2 text-sm text-paprika font-medium min-h-[1.25rem]" aria-live="polite"></p>
           </div>
         </div>
       </div>
@@ -406,10 +446,26 @@
     const error = document.getElementById('error');
     const errorText = document.getElementById('error-text');
     const result = document.getElementById('result');
+    let shareEnabled = false;
+    let lastRecipe = null;
+    let lastSourceUrl = '';
+    let lastShareUrl = '';
+
+    function updateShareButtonVisibility() {
+      const shareBtn = document.getElementById('share-btn');
+      if (!shareBtn) return;
+      if (shareEnabled && lastRecipe) {
+        shareBtn.classList.remove('hidden');
+      } else if (!shareEnabled) {
+        shareBtn.classList.add('hidden');
+      }
+    }
 
     fetch('/api/config')
       .then((r) => r.json())
       .then((cfg) => {
+        shareEnabled = Boolean(cfg.shareEnabled);
+        updateShareButtonVisibility();
         const port = Number(cfg.syncthingUiPort);
         if (!port) return;
         // Tailscale Serve terminiert TLS auf :8384; lokal bleibt HTTP
@@ -419,6 +475,57 @@
         link.classList.remove('hidden');
       })
       .catch(() => {});
+
+    async function copyText(text) {
+      await navigator.clipboard.writeText(text);
+    }
+
+    document.getElementById('share-btn').addEventListener('click', async () => {
+      if (!lastRecipe || !lastSourceUrl) return;
+      const btn = document.getElementById('share-btn');
+      const feedback = document.getElementById('share-feedback');
+      btn.disabled = true;
+      feedback.textContent = '';
+      try {
+        const res = await fetch('/api/share', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            recipe: lastRecipe,
+            sourceUrl: lastSourceUrl,
+            locale,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.url) {
+          throw new Error(data.error || t('shareFailed'));
+        }
+        lastShareUrl = data.url;
+        const shareResult = document.getElementById('share-result');
+        const shareUrl = document.getElementById('share-url');
+        shareUrl.href = data.url;
+        shareUrl.textContent = data.url;
+        shareResult.classList.remove('hidden');
+        await copyText(data.url);
+        feedback.textContent = t('shareCopied');
+      } catch (err) {
+        feedback.textContent = err.message || t('shareFailed');
+        document.getElementById('share-result').classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('share-copy-btn').addEventListener('click', async () => {
+      if (!lastShareUrl) return;
+      const feedback = document.getElementById('share-feedback');
+      try {
+        await copyText(lastShareUrl);
+        feedback.textContent = t('shareCopied');
+      } catch {
+        feedback.textContent = t('shareFailed');
+      }
+    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -504,6 +611,9 @@
     function showResult(data) {
       if (!data || !data.recipe) return;
       const recipe = data.recipe;
+      lastRecipe = recipe;
+      lastSourceUrl = urlInput.value.trim();
+      lastShareUrl = '';
 
       result.classList.remove('hidden');
       result.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -533,7 +643,7 @@
       addTag(recipe.duration, 'bg-saffron/20 text-saffron-dark');
       if (recipe.calories) addTag(`${recipe.calories} kcal`, 'bg-green-100/80 text-green-800');
       if (recipe.servings) addTag(t('servings', { count: recipe.servings }), 'bg-paprika/10 text-paprika-dark');
-      recipe.tags.forEach(t => addTag(t, 'bg-espresso/5 text-warmgray'));
+      recipe.tags.forEach(tag => addTag(tag, 'bg-espresso/5 text-warmgray'));
 
       // Ingredients
       const ingList = document.getElementById('recipe-ingredients');
@@ -562,6 +672,18 @@
         document.getElementById('obsidian-url').href = data.obsidianUrl;
       } else {
         obsidianLink.classList.add('hidden');
+      }
+
+      // Share
+      const shareBtn = document.getElementById('share-btn');
+      const shareResult = document.getElementById('share-result');
+      document.getElementById('share-feedback').textContent = '';
+      shareResult.classList.add('hidden');
+      if (shareEnabled) {
+        shareBtn.classList.remove('hidden');
+        shareBtn.disabled = false;
+      } else {
+        shareBtn.classList.add('hidden');
       }
     }
   </script>
