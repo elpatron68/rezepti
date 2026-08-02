@@ -112,11 +112,11 @@ Updates auf dem Deploy-Host: [`script/update.sh`](script/update.sh) (lokal oder 
 
 Serve-Config: [`tailscale/serve.json`](tailscale/serve.json). State liegt im Volume `tailscale-state`.
 
-`OBSIDIAN_HOST_PATH` sollte auf deinen bestehenden Obsidian-Ordner zeigen (derselbe, den Syncthing ggf. schon sync’t).
+`OBSIDIAN_HOST_PATH` sollte auf deinen bestehenden Obsidian-Ordner zeigen (derselbe, den Syncthing ggf. schon synct).
 
 ### Optionaler Syncthing-Container
 
-Läuft im Tailscale-Netns, damit die UI im Tailnet per Serve erreichbar ist (`https://<host>:8384`). Nur starten, wenn kein Host-Syncthing Port 8384 belegt:
+Läuft im Tailscale-Netz, damit die UI im Tailnet per Serve erreichbar ist (`https://<TS_HOSTNAME>.<tailnet>.ts.net:8384`). Nur starten, wenn kein Host-Syncthing Port 8384 belegt:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.syncthing.yml --profile syncthing up -d
@@ -366,7 +366,7 @@ Point `OBSIDIAN_HOST_PATH` at your existing Obsidian folder (the one Syncthing m
 
 ### Optional Syncthing container
 
-Runs in the Tailscale netns so the UI is reachable on the tailnet via Serve (`https://<host>:8384`). Only if host Syncthing is not using port 8384:
+Runs in the Tailscale netns so the UI is reachable on the tailnet via Serve (`https://<TS_HOSTNAME>.<tailnet>.ts.net:8384`). Only if host Syncthing is not using port 8384:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.syncthing.yml --profile syncthing up -d
