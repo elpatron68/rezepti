@@ -50,6 +50,6 @@ jobs:
           ping_hosts: ${{ vars.SHARE_PING_HOST || vars.WG_PING_HOSTS }}
           update_script: share/script/update.sh
           deploy_dir_env: SHARE_DIR
-          deploy_dir: ${{ vars.SHARE_DIR || '/opt/apps/rezepti-share' }}
+          deploy_dir: ${{ vars.SHARE_DIR || '/opt/apps/rosti-share' }}
           branch_env: SHARE_BRANCH
           branch: main

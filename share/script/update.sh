@@ -1,29 +1,25 @@
 #!/usr/bin/env bash
-# Vollständiges Update der Share-App auf dem LXC (git pull, rebuild, restart,
-# Docker-Bereinigung, Health-Check).
+# Update der Share-App. Auf dem LXC liegt das Share-Paket standalone
+# (Inhalt von share/), z.B. /opt/apps/rosti-share — kein Monorepo-Checkout.
 #
-# Auf dem LXC (Repo-Root oder share/):
-#   ./share/script/update.sh
-#   # bzw. aus share/:
-#   ./script/update.sh
+# Auf dem LXC:
+#   ./script/update.sh --local --skip-git
 #
-# Vom Arbeitsrechner / CI (über WireGuard/SSH ins interne Netz):
-#   SHARE_HOST=root@10.0.0.13 SHARE_DIR=/opt/apps/rezepti-share \
+# Vom Arbeitsrechner / CI (rsync + SSH über WireGuard):
+#   SHARE_HOST=root@10.0.0.5 SHARE_DIR=/opt/apps/rosti-share \
 #     ./share/script/update.sh --remote
 
 set -euo pipefail
 
-SHARE_HOST="${SHARE_HOST:-root@10.0.0.13}"
-SHARE_DIR="${SHARE_DIR:-/opt/apps/rezepti-share}"
+SHARE_HOST="${SHARE_HOST:-root@10.0.0.5}"
+SHARE_DIR="${SHARE_DIR:-/opt/apps/rosti-share}"
 BRANCH="${SHARE_BRANCH:-main}"
 HEALTH_RETRIES="${HEALTH_RETRIES:-30}"
 HEALTH_INTERVAL="${HEALTH_INTERVAL:-2}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# share/ (Paketwurzel mit docker-compose.yml)
+# Paketwurzel mit docker-compose.yml (lokal: …/share)
 SHARE_PKG_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
-# Monorepo-Root (Parent von share/)
-REPO_DIR="$(cd "${SHARE_PKG_DIR}/.." && pwd)"
 
 SKIP_GIT=0
 
@@ -36,17 +32,19 @@ usage() {
   cat <<'EOF'
 Usage: update.sh [--remote] [--local] [--skip-git] [--help]
 
-  --local      Update im Share-Paket ausführen (Standard)
-  --remote     Per SSH auf dem Share-LXC aktualisieren (SHARE_HOST / SHARE_DIR)
-  --skip-git   Kein git pull (nur rebuild/restart/cleanup/health)
+  --local      Docker-Rebuild im Share-Paket (Standard)
+  --remote     rsync Paket → LXC, dann remote --local --skip-git
+  --skip-git   Kein git pull (Standard bei --remote nach rsync)
   --help       Diese Hilfe
 
 Umgebung:
-  SHARE_HOST       SSH-Ziel (Default: root@share)
-  SHARE_DIR        Repo-Root auf dem Host (Default: /opt/apps/rezepti-share)
-  SHARE_BRANCH     Git-Branch (Default: main)
+  SHARE_HOST       SSH-Ziel (Default: root@10.0.0.5)
+  SHARE_DIR        Share-Paket auf dem Host (Default: /opt/apps/rosti-share)
+  SHARE_BRANCH     Git-Branch falls lokal mit .git (Default: main)
   HEALTH_RETRIES   Health-Check Versuche (Default: 30)
   HEALTH_INTERVAL  Sekunden zwischen Versuchen (Default: 2)
+
+Hinweis: .env auf dem Server wird bei rsync nicht überschrieben.
 EOF
 }
 
@@ -92,7 +90,6 @@ wait_healthy() {
 update_local() {
   cd "${SHARE_PKG_DIR}"
 
-  command -v git >/dev/null || die "git fehlt"
   command -v docker >/dev/null || die "docker fehlt"
   command -v curl >/dev/null || die "curl fehlt"
   docker compose version >/dev/null 2>&1 || die "docker compose fehlt"
@@ -100,21 +97,21 @@ update_local() {
   [[ -f .env ]] || die ".env fehlt in ${SHARE_PKG_DIR}"
 
   log "Share-Paket: ${SHARE_PKG_DIR}"
-  log "Repo: ${REPO_DIR}"
-  log "Branch: ${BRANCH}"
 
   if [[ "${SKIP_GIT}" -eq 0 ]]; then
-    log "Git: fetch + fast-forward (Repo-Root)"
-    (
-      cd "${REPO_DIR}"
+    if [[ -d .git ]]; then
+      command -v git >/dev/null || die "git fehlt"
+      log "Git: fetch + fast-forward"
       git fetch --prune origin
       git checkout "${BRANCH}"
       git pull --ff-only origin "${BRANCH}"
-    )
+      ok "$(git rev-parse --short HEAD) — $(git log -1 --pretty=format:'%s')"
+    else
+      warn "Kein .git im Paket — Git-Schritt übersprungen (standalone Deploy)"
+    fi
   else
     log "Git: übersprungen (--skip-git)"
   fi
-  ok "$(cd "${REPO_DIR}" && git rev-parse --short HEAD) — $(cd "${REPO_DIR}" && git log -1 --pretty=format:'%s')"
 
   log "Docker: Images pullen + Stack neu bauen/starten"
   compose pull
@@ -136,18 +133,35 @@ update_local() {
 
 update_remote() {
   command -v ssh >/dev/null || die "ssh fehlt"
-  log "Remote-Update: ${SHARE_HOST}:${SHARE_DIR} (${BRANCH})"
+  command -v rsync >/dev/null || die "rsync fehlt"
+
+  log "Remote-Update: ${SHARE_HOST}:${SHARE_DIR}"
+  log "rsync ${SHARE_PKG_DIR}/ → ${SHARE_HOST}:${SHARE_DIR}/ (ohne .env)"
+
+  # shellcheck disable=SC2029
+  ssh -o BatchMode=yes -o ConnectTimeout=15 "${SHARE_HOST}" \
+    "mkdir -p $(printf '%q' "${SHARE_DIR}")"
+
+  rsync -az --delete \
+    -e "ssh -o BatchMode=yes -o ConnectTimeout=15" \
+    --exclude '.env' \
+    --exclude 'node_modules/' \
+    --exclude 'dist/' \
+    --exclude 'data/' \
+    --exclude '.git/' \
+    --exclude '*.db' \
+    --exclude '*.db-*' \
+    "${SHARE_PKG_DIR}/" "${SHARE_HOST}:${SHARE_DIR}/"
+  ok "rsync fertig"
+
   # shellcheck disable=SC2029
   ssh -o BatchMode=yes -o ConnectTimeout=15 "${SHARE_HOST}" bash -s <<EOF
 set -euo pipefail
 cd $(printf '%q' "${SHARE_DIR}")
-git fetch --prune origin
-git checkout $(printf '%q' "${BRANCH}")
-git pull --ff-only origin $(printf '%q' "${BRANCH}")
-export SHARE_BRANCH=$(printf '%q' "${BRANCH}")
 export HEALTH_RETRIES=$(printf '%q' "${HEALTH_RETRIES}")
 export HEALTH_INTERVAL=$(printf '%q' "${HEALTH_INTERVAL}")
-exec bash share/script/update.sh --local --skip-git
+chmod +x script/update.sh
+exec bash script/update.sh --local --skip-git
 EOF
 }
 

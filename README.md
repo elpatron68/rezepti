@@ -246,19 +246,19 @@ Zwei **getrennte Deployment-Ziele** (eigene Workflows, eigene LXCs):
 | [`deploy-rost.yml`](.github/workflows/deploy-rost.yml) | R.O.S.T.-LXC | Änderungen außerhalb `share/` | `workflow_dispatch` |
 | [`deploy-share.yml`](.github/workflows/deploy-share.yml) | Share-LXC | Änderungen unter `share/` | `workflow_dispatch` |
 
-Beide Deploys nutzen **WireGuard** → SSH → Update-Skript. Gemeinsame Concurrency-Gruppe `deploy-wireguard` (ein WG-Peer-Key, kein Parallel-Konflikt).
+Beide Deploys nutzen **WireGuard**. R.O.S.T.: SSH + `git pull` im Monorepo. Share: **rsync** des Pakets `share/` nach `/opt/apps/rosti-share` (`.env` bleibt), dann Docker-Rebuild. Gemeinsame Concurrency-Gruppe `deploy-wireguard`.
 
 ```mermaid
 flowchart LR
   GHA["GitHub Actions"]
   WG["WireGuard"]
   Rost["R.O.S.T. LXC"]
-  Share["Share LXC"]
+  Share["Share LXC<br/>/opt/apps/rosti-share"]
 
   GHA -->|"deploy-rost"| WG
   GHA -->|"deploy-share"| WG
-  WG -->|"SSH script/update.sh"| Rost
-  WG -->|"SSH share/script/update.sh"| Share
+  WG -->|"SSH git pull + update.sh"| Rost
+  WG -->|"rsync share/ + compose"| Share
 ```
 
 ### Secrets (Repository)
@@ -289,7 +289,7 @@ PersistentKeepalive = 25
 | `ROST_SSH_HOST` | `root@10.0.0.12` | SSH-Ziel R.O.S.T. (**Deploy R.O.S.T.**) |
 | `SHARE_SSH_HOST` | `root@10.0.0.13` | SSH-Ziel Share-App (**Deploy Share**) |
 | `ROST_DIR` | `/opt/apps/rost` | Repo-Pfad R.O.S.T.-LXC (optional) |
-| `SHARE_DIR` | `/opt/apps/rezepti-share` | Repo-Pfad Share-LXC (optional) |
+| `SHARE_DIR` | `/opt/apps/rosti-share` | Repo-Pfad Share-LXC (optional) |
 | `ROST_PING_HOST` | `10.0.0.12` | Ping nach WG-Up für R.O.S.T. (optional) |
 | `SHARE_PING_HOST` | `10.0.0.13` | Ping nach WG-Up für Share (optional) |
 | `WG_PING_HOSTS` | `10.0.0.12,10.0.0.13` | Fallback-Ping für beide (optional) |
@@ -564,7 +564,7 @@ Two **separate deployment targets** (own workflows, own LXCs):
 | [`deploy-rost.yml`](.github/workflows/deploy-rost.yml) | R.O.S.T. LXC | Changes outside `share/` | `workflow_dispatch` |
 | [`deploy-share.yml`](.github/workflows/deploy-share.yml) | Share LXC | Changes under `share/` | `workflow_dispatch` |
 
-Both deploys use **WireGuard** → SSH → update script. Shared concurrency group `deploy-wireguard` (one WG peer key).
+Both deploys use **WireGuard**. R.O.S.T.: SSH + `git pull` in the monorepo. Share: **rsync** of `share/` to `/opt/apps/rosti-share` (keeps `.env`), then Docker rebuild. Shared concurrency group `deploy-wireguard`.
 
 ### Secrets
 
@@ -580,7 +580,7 @@ Both deploys use **WireGuard** → SSH → update script. Shared concurrency gro
 | `ROST_SSH_HOST` | `root@10.0.0.12` | R.O.S.T. SSH target |
 | `SHARE_SSH_HOST` | `root@10.0.0.13` | Share-app SSH target |
 | `ROST_DIR` | `/opt/apps/rost` | Repo path on R.O.S.T. LXC (optional) |
-| `SHARE_DIR` | `/opt/apps/rezepti-share` | Repo path on share LXC (optional) |
+| `SHARE_DIR` | `/opt/apps/rosti-share` | Repo path on share LXC (optional) |
 | `ROST_PING_HOST` / `SHARE_PING_HOST` | `10.0.0.12` / `10.0.0.13` | Per-target ping (optional) |
 | `WG_PING_HOSTS` | `10.0.0.12,10.0.0.13` | Fallback ping (optional) |
 
