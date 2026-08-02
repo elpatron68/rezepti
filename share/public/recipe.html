@@ -100,7 +100,7 @@
 
           <p class="text-sm text-warmgray mb-6">
             <span class="font-medium">{{SOURCE_LABEL}}:</span>
-            <a href="{{SOURCE_URL}}" class="underline decoration-paprika/30 hover:decoration-paprika break-all" rel="noopener noreferrer nofollow">{{SOURCE_URL}}</a>
+            <a href="{{SOURCE_URL}}" target="_blank" class="underline decoration-paprika/30 hover:decoration-paprika break-all" rel="noopener noreferrer nofollow">{{SOURCE_URL}}</a>
           </p>
 
           <div class="pt-6 border-t border-espresso/[0.06] flex flex-col sm:flex-row flex-wrap gap-2">
@@ -128,10 +128,29 @@
 
     async function copy(text, okMsg) {
       try {
-        await navigator.clipboard.writeText(text);
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          throw new Error('no clipboard');
+        }
         feedback.textContent = okMsg;
       } catch {
-        feedback.textContent = labels.copyFailed;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (!ok) throw new Error('copy failed');
+          feedback.textContent = okMsg;
+        } catch {
+          feedback.textContent = labels.copyFailed;
+        }
       }
       setTimeout(() => { feedback.textContent = ''; }, 2500);
     }
