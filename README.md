@@ -4,34 +4,46 @@
 
 Rezepte aus dem Netz — direkt nach Obsidian.
 
-R.O.S.T. extrahiert Rezepte aus URLs (YouTube, Instagram, TikTok, Web) und speichert sie als Markdown-Notizen in einem lokalen Obsidian-Vault. LLMs laufen über [OpenRouter](https://openrouter.ai/). Der empfohlene Betrieb ist Docker Compose mit Tailscale Serve (HTTPS im Tailnet) und optional Syncthing für den Vault.
+R.O.S.T. extrahiert Rezepte aus URLs (YouTube, Instagram, TikTok, Web) und speichert sie als Markdown-Notizen in einem lokalen Obsidian-Vault. LLMs laufen über [OpenRouter](https://openrouter.ai/). Der empfohlene Betrieb ist Docker Compose mit Tailscale Serve (HTTPS im Tailnet), optional Syncthing für den Vault und einer separaten Share-App für öffentliche Einzel-Links.
 
 ## Architektur (Docker-Stack)
 
 ```mermaid
 flowchart TD
-    Browser["Browser / Tailnet"]
-    TS["Tailscale Serve<br/>(HTTPS :443)"]
+    BrowserTS["Browser<br/>Tailnet"]
+    BrowserPub["Browser<br/>Internet"]
+    TS["Tailscale Serve<br/>HTTPS :443 / :8384"]
     ROST["R.O.S.T.<br/>Hono + yt-dlp"]
-    Proxy["Proxy<br/>(optional YTDLP_PROXY)"]
+    Proxy["Proxy<br/>optional YTDLP_PROXY"]
     Sources["YouTube / Instagram / TikTok / Web"]
-    Vault["Obsidian Vault<br/>(Host-Pfad)"]
-    Sync["Syncthing<br/>(Host oder Compose-Profil)"]
+    Vault["Obsidian Vault<br/>Host-Pfad"]
+    Sync["Syncthing<br/>Host oder Compose-Profil"]
+    Nginx["Reverse-Proxy<br/>öffentliches HTTPS"]
+    Share["Share-App<br/>anderer LXC :3080"]
+    DB["SQLite"]
 
-    Browser --> TS
+    BrowserTS --> TS
     TS <-->|shared netns<br/>localhost:3000| ROST
+    TS -.->|optional Serve<br/>localhost:8384| Sync
     ROST -->|yt-dlp| Sources
     ROST -.->|optional| Proxy
     Proxy -.-> Sources
     ROST -->|schreibt .md| Vault
     Vault -.->|optional| Sync
+    BrowserTS -->|"Teilen"| ROST
+    ROST -->|"POST /api/recipes<br/>intern + Bearer"| Share
+    Share --> DB
+    BrowserPub --> Nginx
+    Nginx -->|proxy_pass :3080| Share
+    BrowserPub -->|"GET /r/id"| Nginx
 ```
 
 | Service | Rolle |
 |---------|--------|
-| **tailscale** | Sidecar mit Auth-Key; Serve proxied HTTPS auf Rezepti (`127.0.0.1:3000`) |
-| **rezepti** | Extraktion + OpenRouter + Markdown-Export; `network_mode: service:tailscale` |
+| **tailscale** | Sidecar mit Auth-Key; Serve proxied HTTPS auf Rezepti (`127.0.0.1:3000`) und optional Syncthing-UI (`:8384`) |
+| **rezepti** | Extraktion + OpenRouter + Markdown-Export + Share-Proxy; `network_mode: service:tailscale` |
 | **syncthing** | Optional (`--profile syncthing` + `docker-compose.syncthing.yml`); Tailscale-Netns, Serve `:8384` |
+| **share** | Separates Paket [`share/`](share/) auf **anderem LXC**; öffentlich nur `/r/{id}` hinter Reverse-Proxy |
 
 Lokal bleibt die App unter [http://localhost:3000](http://localhost:3000) erreichbar. Im Tailnet unter `https://<TS_HOSTNAME>.<tailnet>.ts.net`.
 
@@ -70,7 +82,7 @@ Rezepte werden in der Browser-Sprache ausgegeben (Englisch oder Deutsch).
 ## Schnellstart mit Docker
 
 ```bash
-git clone https://github.com/keno303/rezepti.git
+git clone https://github.com/elpatron68/rezepti.git
 cd rezepti
 cp .env.example .env
 ```
@@ -84,11 +96,16 @@ TS_AUTHKEY=tskey-auth-...
 TS_HOSTNAME=rezepti
 # Optional auf VPS, wenn YouTube die Server-IP blockiert:
 # YTDLP_PROXY=socks5://user:pass@proxy-host:1080
+# Optional öffentliches Teilen (Share-App auf anderem LXC):
+# SHARE_APP_URL=http://10.0.0.x:3080
+# SHARE_API_TOKEN=langes-gemeinsames-secret
 ```
 
 ```bash
 docker compose up -d --build
 ```
+
+Updates auf dem Deploy-Host: [`script/update.sh`](script/update.sh) (lokal oder `./script/update.sh --remote`).
 
 - Lokal: [http://localhost:3000](http://localhost:3000)
 - Tailnet: `https://rezepti.<dein-tailnet>.ts.net`
@@ -116,7 +133,7 @@ Das Frontend zeigt den Syncthing-Link nur, wenn die UI erreichbar ist.
 ## Installation ohne Docker
 
 ```bash
-git clone https://github.com/keno303/rezepti.git
+git clone https://github.com/elpatron68/rezepti.git
 cd rezepti
 npm install
 cp .env.example .env
@@ -168,20 +185,25 @@ Prüft Server, OpenRouter-Key, Obsidian-Vault und ob Share konfiguriert ist.
 
 ## Share-App (außerhalb Tailnet)
 
-Separates Paket unter [`share/`](share/) — Deploy auf einem **anderen LXC**, erreichbar für R.O.S.T. über das interne Netz. Öffentlich nur **Einzel-Links** mit unguessable IDs (`/r/{id}`); kein Index, keine Galerie. Crawler werden per `robots.txt`, `X-Robots-Tag`, Meta-Robots und Bot-UA-Blockade ausgeschlossen.
+Separates Paket unter [`share/`](share/) — Deploy auf einem **anderen LXC**, von R.O.S.T. nur über das **interne Netz** erreichbar (`SHARE_APP_URL`). Öffentlich nur **Einzel-Links** mit unguessable IDs (`/r/{id}`); kein Index, keine Galerie. Crawler werden per `robots.txt`, `X-Robots-Tag`, Meta-Robots und Bot-UA-Blockade ausgeschlossen.
 
 ```mermaid
 flowchart LR
-  User["Browser Tailnet"]
-  Rost["R.O.S.T."]
-  Share["Share-App"]
-  DB["SQLite"]
+    UserTS["Browser<br/>Tailnet"]
+    UserPub["Browser<br/>Internet"]
+    Rost["R.O.S.T.<br/>Tailnet-LXC"]
+    Share["Share-App<br/>:3080"]
+    DB["SQLite<br/>Volume"]
+    Proxy["Reverse-Proxy<br/>z.B. OpenResty/Nginx"]
 
-  User -->|"Teilen"| Rost
-  Rost -->|"POST /api/recipes<br/>Bearer Token"| Share
-  Share --> DB
-  User -->|"Bookmark /r/id"| Share
+    UserTS -->|"Teilen im UI"| Rost
+    Rost -->|"POST /api/recipes<br/>Bearer Token<br/>intern"| Share
+    Share --> DB
+    UserPub -->|"https://…/r/id"| Proxy
+    Proxy -->|proxy_pass| Share
 ```
+
+Ablauf: Im Tailnet „Teilen“ → R.O.S.T. proxied `POST /api/share` serverseitig an die Share-App → öffentliche URL (`SHARE_PUBLIC_BASE_URL/r/{id}`) erscheint im UI. Öffentliche Leser brauchen keinen Tailnet-Zugang.
 
 In der R.O.S.T.-`.env`:
 
@@ -190,16 +212,18 @@ SHARE_APP_URL=http://10.0.0.x:3080
 SHARE_API_TOKEN=langes-gemeinsames-secret
 ```
 
-Share-App (auf dem anderen LXC):
+Share-App auf dem anderen LXC (Beispiel-Pfad `/opt/apps/rosti-share` mit Inhalt von [`share/`](share/)):
 
 ```bash
-cd share
-cp .env.example .env
-# SHARE_API_TOKEN, SHARE_PUBLIC_BASE_URL setzen
+# share/.env
+SHARE_API_TOKEN=langes-gemeinsames-secret   # identisch zu R.O.S.T.
+SHARE_PUBLIC_BASE_URL=https://rezepte.example.com
+SHARE_PORT=3080
+
 docker compose up -d --build
 ```
 
-Öffentliches HTTPS über Reverse-Proxy auf dem Share-LXC (nicht Teil dieses Repos). `SHARE_PUBLIC_BASE_URL` ist die URL, die in Bookmarks/Zwischenablage landet.
+Öffentliches HTTPS über einen Reverse-Proxy (oft auf einem eigenen Proxy-LXC, nicht Teil dieses Repos) → `http://<share-host>:3080`. `SHARE_PUBLIC_BASE_URL` ist die URL, die in Bookmarks/Zwischenablage landet.
 
 ## Tech-Stack
 
@@ -214,7 +238,7 @@ docker compose up -d --build
 - **Netz:** [Tailscale Serve](https://tailscale.com/kb/1312/serve) (Docker-Sidecar)
 - **Vault-Sync:** [Syncthing](https://syncthing.net/) (Host oder Compose-Profil)
 - **Frontend:** Vanilla JS + [Tailwind CSS](https://tailwindcss.com/) (CDN)
-- **Share:** separates Hono-Paket in [`share/`](share/) (SQLite, unguessable Links)
+- **Share:** separates Hono-Paket in [`share/`](share/) (SQLite, unguessable Links, Reverse-Proxy für öffentliches HTTPS)
 
 ## Lizenz
 
@@ -230,34 +254,46 @@ MIT
 
 Extract recipes from the web — straight to Obsidian.
 
-R.O.S.T. extracts recipes from URLs (YouTube, Instagram, TikTok, web) and saves them as Markdown notes in a local Obsidian vault. LLMs run via [OpenRouter](https://openrouter.ai/). The recommended setup is Docker Compose with Tailscale Serve (HTTPS on your tailnet) and optional Syncthing for the vault.
+R.O.S.T. extracts recipes from URLs (YouTube, Instagram, TikTok, web) and saves them as Markdown notes in a local Obsidian vault. LLMs run via [OpenRouter](https://openrouter.ai/). The recommended setup is Docker Compose with Tailscale Serve (HTTPS on your tailnet), optional Syncthing for the vault, and a separate share app for public single-recipe links.
 
 ## Architecture (Docker stack)
 
 ```mermaid
 flowchart TD
-    Browser["Browser / Tailnet"]
-    TS["Tailscale Serve<br/>(HTTPS :443)"]
+    BrowserTS["Browser<br/>Tailnet"]
+    BrowserPub["Browser<br/>Internet"]
+    TS["Tailscale Serve<br/>HTTPS :443 / :8384"]
     ROST["R.O.S.T.<br/>Hono + yt-dlp"]
-    Proxy["Proxy<br/>(optional YTDLP_PROXY)"]
+    Proxy["Proxy<br/>optional YTDLP_PROXY"]
     Sources["YouTube / Instagram / TikTok / Web"]
-    Vault["Obsidian Vault<br/>(host path)"]
-    Sync["Syncthing<br/>(host or Compose profile)"]
+    Vault["Obsidian Vault<br/>host path"]
+    Sync["Syncthing<br/>host or Compose profile"]
+    Nginx["Reverse proxy<br/>public HTTPS"]
+    Share["Share app<br/>other LXC :3080"]
+    DB["SQLite"]
 
-    Browser --> TS
+    BrowserTS --> TS
     TS <-->|shared netns<br/>localhost:3000| ROST
+    TS -.->|optional Serve<br/>localhost:8384| Sync
     ROST -->|yt-dlp| Sources
     ROST -.->|optional| Proxy
     Proxy -.-> Sources
     ROST -->|writes .md| Vault
     Vault -.->|optional| Sync
+    BrowserTS -->|"Share"| ROST
+    ROST -->|"POST /api/recipes<br/>internal + Bearer"| Share
+    Share --> DB
+    BrowserPub --> Nginx
+    Nginx -->|proxy_pass :3080| Share
+    BrowserPub -->|"GET /r/id"| Nginx
 ```
 
 | Service | Role |
 |---------|------|
-| **tailscale** | Sidecar with auth key; Serve proxies HTTPS to Rezepti (`127.0.0.1:3000`) |
-| **rezepti** | Extraction + OpenRouter + Markdown export; `network_mode: service:tailscale` |
+| **tailscale** | Sidecar with auth key; Serve proxies HTTPS to Rezepti (`127.0.0.1:3000`) and optional Syncthing UI (`:8384`) |
+| **rezepti** | Extraction + OpenRouter + Markdown export + share proxy; `network_mode: service:tailscale` |
 | **syncthing** | Optional (`--profile syncthing` + `docker-compose.syncthing.yml`); Tailscale netns, Serve `:8384` |
+| **share** | Separate package [`share/`](share/) on **another LXC**; public surface only `/r/{id}` behind a reverse proxy |
 
 Local access stays at [http://localhost:3000](http://localhost:3000). On the tailnet: `https://<TS_HOSTNAME>.<tailnet>.ts.net`.
 
@@ -296,7 +332,7 @@ Recipes are output in the browser language (English or German).
 ## Quick start with Docker
 
 ```bash
-git clone https://github.com/keno303/rezepti.git
+git clone https://github.com/elpatron68/rezepti.git
 cd rezepti
 cp .env.example .env
 ```
@@ -310,11 +346,16 @@ TS_AUTHKEY=tskey-auth-...
 TS_HOSTNAME=rezepti
 # Optional on a VPS when YouTube blocks the server IP:
 # YTDLP_PROXY=socks5://user:pass@proxy-host:1080
+# Optional public sharing (share app on another LXC):
+# SHARE_APP_URL=http://10.0.0.x:3080
+# SHARE_API_TOKEN=long-shared-secret
 ```
 
 ```bash
 docker compose up -d --build
 ```
+
+Host updates: [`script/update.sh`](script/update.sh) (local or `./script/update.sh --remote`).
 
 - Local: [http://localhost:3000](http://localhost:3000)
 - Tailnet: `https://rezepti.<your-tailnet>.ts.net`
@@ -342,7 +383,7 @@ The frontend only shows the Syncthing link when the UI is reachable.
 ## Installation without Docker
 
 ```bash
-git clone https://github.com/keno303/rezepti.git
+git clone https://github.com/elpatron68/rezepti.git
 cd rezepti
 npm install
 cp .env.example .env
@@ -390,7 +431,25 @@ Checks server, OpenRouter key, Obsidian vault, and whether sharing is configured
 
 ## Share app (outside the tailnet)
 
-Separate package under [`share/`](share/) — deploy on **another LXC**, reachable from R.O.S.T. on the internal network. Public surface is **individual links** with unguessable IDs (`/r/{id}`) only; no index or gallery. Crawlers are blocked via `robots.txt`, `X-Robots-Tag`, meta robots, and bot User-Agent filtering.
+Separate package under [`share/`](share/) — deploy on **another LXC**, reachable from R.O.S.T. only on the **internal network** (`SHARE_APP_URL`). Public surface is **individual links** with unguessable IDs (`/r/{id}`) only; no index or gallery. Crawlers are blocked via `robots.txt`, `X-Robots-Tag`, meta robots, and bot User-Agent filtering.
+
+```mermaid
+flowchart LR
+    UserTS["Browser<br/>Tailnet"]
+    UserPub["Browser<br/>Internet"]
+    Rost["R.O.S.T.<br/>tailnet LXC"]
+    Share["Share app<br/>:3080"]
+    DB["SQLite<br/>volume"]
+    Proxy["Reverse proxy<br/>e.g. OpenResty/Nginx"]
+
+    UserTS -->|"Share in UI"| Rost
+    Rost -->|"POST /api/recipes<br/>Bearer token<br/>internal"| Share
+    Share --> DB
+    UserPub -->|"https://…/r/id"| Proxy
+    Proxy -->|proxy_pass| Share
+```
+
+Flow: In the tailnet, use “Share” → R.O.S.T. proxies `POST /api/share` server-side to the share app → a public URL (`SHARE_PUBLIC_BASE_URL/r/{id}`) appears in the UI. Public readers do not need Tailnet access.
 
 Set in R.O.S.T. `.env`:
 
@@ -399,16 +458,18 @@ SHARE_APP_URL=http://10.0.0.x:3080
 SHARE_API_TOKEN=long-shared-secret
 ```
 
-On the share LXC:
+On the share LXC (example path `/opt/apps/rosti-share` with the contents of [`share/`](share/)):
 
 ```bash
-cd share
-cp .env.example .env
-# set SHARE_API_TOKEN, SHARE_PUBLIC_BASE_URL
+# share/.env
+SHARE_API_TOKEN=long-shared-secret   # same as R.O.S.T.
+SHARE_PUBLIC_BASE_URL=https://recipes.example.com
+SHARE_PORT=3080
+
 docker compose up -d --build
 ```
 
-Terminate public HTTPS with a reverse proxy on the share host. `SHARE_PUBLIC_BASE_URL` is what users bookmark/copy.
+Terminate public HTTPS with a reverse proxy (often on a dedicated proxy LXC; not part of this repo) → `http://<share-host>:3080`. `SHARE_PUBLIC_BASE_URL` is what users bookmark/copy.
 
 ## Tech Stack
 
@@ -423,7 +484,7 @@ Terminate public HTTPS with a reverse proxy on the share host. `SHARE_PUBLIC_BAS
 - **Network:** [Tailscale Serve](https://tailscale.com/kb/1312/serve) (Docker sidecar)
 - **Vault sync:** [Syncthing](https://syncthing.net/) (host or Compose profile)
 - **Frontend:** Vanilla JS + [Tailwind CSS](https://tailwindcss.com/) (CDN)
-- **Share:** separate Hono package in [`share/`](share/) (SQLite, unguessable links)
+- **Share:** separate Hono package in [`share/`](share/) (SQLite, unguessable links, reverse proxy for public HTTPS)
 
 ## License
 
