@@ -1,0 +1,91 @@
+name: Deploy via WireGuard
+description: WireGuard tunnel + SSH remote update script for one deployment target
+
+inputs:
+  wg_config:
+    description: Full wg-quick client config
+    required: true
+  ssh_private_key:
+    description: SSH private key for the target host
+    required: true
+  ssh_host:
+    description: "SSH target (e.g. root@10.0.0.12)"
+    required: true
+  ping_hosts:
+    description: Optional comma-separated hosts to ping after WireGuard up
+    required: false
+    default: ""
+  update_script:
+    description: Path to update script relative to repo root
+    required: true
+  deploy_dir_env:
+    description: Env var name for remote directory (ROST_DIR or SHARE_DIR)
+    required: true
+  deploy_dir:
+    description: Remote repository directory
+    required: true
+  branch_env:
+    description: Env var name for git branch (ROST_BRANCH or SHARE_BRANCH)
+    required: true
+  branch:
+    description: Git branch to deploy
+    required: false
+    default: main
+
+runs:
+  using: composite
+  steps:
+    - name: Connect WireGuard
+      uses: ./.github/actions/wireguard-up
+      with:
+        config: ${{ inputs.wg_config }}
+        ping_hosts: ${{ inputs.ping_hosts }}
+
+    - name: Setup SSH agent
+      uses: webfactory/ssh-agent@v0.9.1
+      with:
+        ssh-private-key: ${{ inputs.ssh_private_key }}
+
+    - name: Configure SSH
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p ~/.ssh
+        chmod 700 ~/.ssh
+        {
+          echo "Host *"
+          echo "  StrictHostKeyChecking accept-new"
+          echo "  UserKnownHostsFile ~/.ssh/known_hosts"
+          echo "  BatchMode yes"
+          echo "  ConnectTimeout 15"
+        } > ~/.ssh/config
+        chmod 600 ~/.ssh/config
+
+    - name: Remote update
+      shell: bash
+      env:
+        SSH_HOST: ${{ inputs.ssh_host }}
+        UPDATE_SCRIPT: ${{ inputs.update_script }}
+        DIR_ENV: ${{ inputs.deploy_dir_env }}
+        DEPLOY_DIR: ${{ inputs.deploy_dir }}
+        BRANCH_ENV: ${{ inputs.branch_env }}
+        BRANCH: ${{ inputs.branch }}
+      run: |
+        set -euo pipefail
+        : "${SSH_HOST:?ssh_host is required}"
+        : "${DEPLOY_DIR:?deploy_dir is required}"
+        chmod +x "${UPDATE_SCRIPT}"
+        export "${DIR_ENV}=${DEPLOY_DIR}"
+        export "${BRANCH_ENV}=${BRANCH}"
+        # update.sh --remote reads ROST_HOST / SHARE_HOST
+        case "${DIR_ENV}" in
+          ROST_DIR) export ROST_HOST="${SSH_HOST}" ;;
+          SHARE_DIR) export SHARE_HOST="${SSH_HOST}" ;;
+          *) echo "Unsupported deploy_dir_env: ${DIR_ENV}" >&2; exit 1 ;;
+        esac
+        "./${UPDATE_SCRIPT}" --remote
+
+    - name: Tear down WireGuard
+      if: always()
+      shell: bash
+      run: sudo wg-quick down wg0 || true

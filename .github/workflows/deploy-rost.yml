@@ -1,0 +1,54 @@
+name: Deploy R.O.S.T.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "share/**"
+      - ".github/workflows/deploy-share.yml"
+      - "README.md"
+      - "CLAUDE.md"
+      - "LICENSE*"
+  workflow_dispatch:
+
+concurrency:
+  # Shared with deploy-share: one WireGuard peer key at a time
+  group: deploy-wireguard
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: Typecheck R.O.S.T.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+
+  deploy:
+    name: Deploy to R.O.S.T. LXC
+    needs: typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy via WireGuard
+        uses: ./.github/actions/deploy-via-wireguard
+        with:
+          wg_config: ${{ secrets.WG_CONFIG }}
+          ssh_private_key: ${{ secrets.DEPLOY_SSH_KEY }}
+          ssh_host: ${{ vars.ROST_SSH_HOST }}
+          ping_hosts: ${{ vars.ROST_PING_HOST || vars.WG_PING_HOSTS }}
+          update_script: script/update.sh
+          deploy_dir_env: ROST_DIR
+          deploy_dir: ${{ vars.ROST_DIR || '/opt/apps/rost' }}
+          branch_env: ROST_BRANCH
+          branch: main

@@ -1,0 +1,62 @@
+name: WireGuard up
+description: Bring up a WireGuard tunnel from a wg-quick config (GitHub secret)
+
+inputs:
+  config:
+    description: Full wg-quick configuration file contents
+    required: true
+  interface:
+    description: WireGuard interface name
+    required: false
+    default: wg0
+  ping_hosts:
+    description: Optional comma-separated hosts to ping after bring-up
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install WireGuard
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo apt-get update -qq
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wireguard-tools iproute2
+
+    - name: Configure and start WireGuard
+      shell: bash
+      env:
+        WG_CONFIG: ${{ inputs.config }}
+        WG_IFACE: ${{ inputs.interface }}
+      run: |
+        set -euo pipefail
+        umask 077
+        printf '%s\n' "${WG_CONFIG}" | sudo tee "/etc/wireguard/${WG_IFACE}.conf" >/dev/null
+        sudo chmod 600 "/etc/wireguard/${WG_IFACE}.conf"
+        sudo wg-quick up "${WG_IFACE}"
+        sudo wg show "${WG_IFACE}"
+
+    - name: Wait for peers
+      if: inputs.ping_hosts != ''
+      shell: bash
+      env:
+        PING_HOSTS: ${{ inputs.ping_hosts }}
+      run: |
+        set -euo pipefail
+        IFS=',' read -ra HOSTS <<< "${PING_HOSTS}"
+        for host in "${HOSTS[@]}"; do
+          host="$(echo "${host}" | xargs)"
+          [[ -n "${host}" ]] || continue
+          echo "==> ping ${host}"
+          ok=0
+          for i in $(seq 1 30); do
+            if ping -c 1 -W 2 "${host}" >/dev/null 2>&1; then
+              echo "    ✓ ${host} erreichbar (${i}/30)"
+              ok=1
+              break
+            fi
+            sleep 2
+          done
+          [[ "${ok}" -eq 1 ]] || { echo "ERROR: ${host} nicht erreichbar"; exit 1; }
+        done

@@ -13,8 +13,10 @@ Rezepti is a TypeScript web service that extracts recipes from URLs (YouTube, In
 - `npm start` — Start production server (`node dist/index.js`)
 - `npx tsc` — Type-check (noEmit, strict mode)
 - `docker compose up -d --build` — Run Rezepti + Syncthing
+- `./script/update.sh --remote` — Deploy R.O.S.T. over SSH
+- `./share/script/update.sh --remote` — Deploy share app over SSH
 
-No test suite exists.
+CI: `.github/workflows/ci.yml` (typecheck). CD: separate workflows `deploy-rost.yml` and `deploy-share.yml` (WireGuard → SSH → respective LXC). No test suite.
 
 ## Architecture
 

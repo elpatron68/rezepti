@@ -1,0 +1,55 @@
+name: Deploy Share-App
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "share/**"
+      - ".github/workflows/deploy-share.yml"
+      - ".github/actions/deploy-via-wireguard/**"
+      - ".github/actions/wireguard-up/**"
+  workflow_dispatch:
+
+concurrency:
+  # Shared with deploy-rost: one WireGuard peer key at a time
+  group: deploy-wireguard
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: Typecheck Share-App
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: share/package-lock.json
+      - working-directory: share
+        run: npm ci
+      - working-directory: share
+        run: npx tsc --noEmit
+
+  deploy:
+    name: Deploy to Share LXC
+    needs: typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy via WireGuard
+        uses: ./.github/actions/deploy-via-wireguard
+        with:
+          wg_config: ${{ secrets.WG_CONFIG }}
+          ssh_private_key: ${{ secrets.DEPLOY_SSH_KEY }}
+          ssh_host: ${{ vars.SHARE_SSH_HOST }}
+          ping_hosts: ${{ vars.SHARE_PING_HOST || vars.WG_PING_HOSTS }}
+          update_script: share/script/update.sh
+          deploy_dir_env: SHARE_DIR
+          deploy_dir: ${{ vars.SHARE_DIR || '/opt/apps/rezepti-share' }}
+          branch_env: SHARE_BRANCH
+          branch: main

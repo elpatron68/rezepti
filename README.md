@@ -1,5 +1,8 @@
 # R.O.S.T.
 
+[![CI](https://github.com/elpatron68/rezepti/actions/workflows/ci.yml/badge.svg)](https://github.com/elpatron68/rezepti/actions/workflows/ci.yml)
+[![Deploy R.O.S.T.](https://github.com/elpatron68/rezepti/actions/workflows/deploy-rost.yml/badge.svg)](https://github.com/elpatron68/rezepti/actions/workflows/deploy-rost.yml)
+[![Deploy Share](https://github.com/elpatron68/rezepti/actions/workflows/deploy-share.yml/badge.svg)](https://github.com/elpatron68/rezepti/actions/workflows/deploy-share.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
@@ -233,6 +236,66 @@ docker compose up -d --build
 
 Öffentliches HTTPS über einen Reverse-Proxy (oft auf einem eigenen Proxy-LXC, nicht Teil dieses Repos) → `http://<share-host>:3080`. `SHARE_PUBLIC_BASE_URL` ist die URL, die in Bookmarks/Zwischenablage landet.
 
+## CI/CD
+
+Zwei **getrennte Deployment-Ziele** (eigene Workflows, eigene LXCs):
+
+| Workflow | Ziel | Auto-Trigger auf `main` | Manuell |
+|----------|------|-------------------------|---------|
+| [`ci.yml`](.github/workflows/ci.yml) | Typecheck Root + `share/` | Push / PR | — |
+| [`deploy-rost.yml`](.github/workflows/deploy-rost.yml) | R.O.S.T.-LXC | Änderungen außerhalb `share/` | `workflow_dispatch` |
+| [`deploy-share.yml`](.github/workflows/deploy-share.yml) | Share-LXC | Änderungen unter `share/` | `workflow_dispatch` |
+
+Beide Deploys nutzen **WireGuard** → SSH → Update-Skript. Gemeinsame Concurrency-Gruppe `deploy-wireguard` (ein WG-Peer-Key, kein Parallel-Konflikt).
+
+```mermaid
+flowchart LR
+  GHA["GitHub Actions"]
+  WG["WireGuard"]
+  Rost["R.O.S.T. LXC"]
+  Share["Share LXC"]
+
+  GHA -->|"deploy-rost"| WG
+  GHA -->|"deploy-share"| WG
+  WG -->|"SSH script/update.sh"| Rost
+  WG -->|"SSH share/script/update.sh"| Share
+```
+
+### Secrets (Repository)
+
+| Secret | Inhalt |
+|--------|--------|
+| `WG_CONFIG` | Vollständige `wg-quick`-Client-Config (inkl. PrivateKey, Peer, AllowedIPs) |
+| `DEPLOY_SSH_KEY` | SSH-Private-Key (Pubkey auf **beiden** LXCs) |
+
+Beispiel-`WG_CONFIG` (`AllowedIPs` so setzen, dass beide LXC-IPs erreichbar sind):
+
+```ini
+[Interface]
+PrivateKey = <ci-client-private-key>
+Address = 10.10.10.2/32
+
+[Peer]
+PublicKey = <server-public-key>
+Endpoint = <öffentliche-wg-ip-oder-dns>:51820
+AllowedIPs = 10.0.0.0/24, 10.10.10.0/24
+PersistentKeepalive = 25
+```
+
+### Variables (Repository)
+
+| Variable | Beispiel | Zweck |
+|----------|----------|--------|
+| `ROST_SSH_HOST` | `root@10.0.0.12` | SSH-Ziel R.O.S.T. (**Deploy R.O.S.T.**) |
+| `SHARE_SSH_HOST` | `root@10.0.0.13` | SSH-Ziel Share-App (**Deploy Share**) |
+| `ROST_DIR` | `/opt/apps/rost` | Repo-Pfad R.O.S.T.-LXC (optional) |
+| `SHARE_DIR` | `/opt/apps/rezepti-share` | Repo-Pfad Share-LXC (optional) |
+| `ROST_PING_HOST` | `10.0.0.12` | Ping nach WG-Up für R.O.S.T. (optional) |
+| `SHARE_PING_HOST` | `10.0.0.13` | Ping nach WG-Up für Share (optional) |
+| `WG_PING_HOSTS` | `10.0.0.12,10.0.0.13` | Fallback-Ping für beide (optional) |
+
+Voraussetzungen je LXC: Git-Clone, `.env`, Docker, Deploy-Pubkey in `authorized_keys`. WireGuard-Endpoint muss von GitHub Actions per UDP erreichbar sein.
+
 ## Tech-Stack
 
 - **Runtime:** Node.js + TypeScript (ESM)
@@ -243,7 +306,8 @@ docker compose up -d --build
 - **HTML-Parsing:** [cheerio](https://cheerio.js.org/)
 - **Validierung:** [Zod](https://zod.dev/)
 - **Export:** Markdown + YAML-Frontmatter in Obsidian
-- **Netz:** [Tailscale Serve](https://tailscale.com/kb/1312/serve) (Docker-Sidecar)
+- **Netz:** [Tailscale Serve](https://tailscale.com/kb/1312/serve) (Docker-Sidecar für App-Zugang)
+- **CI/CD-Netz:** WireGuard-Tunnel von GitHub Actions ins interne Netz
 - **Vault-Sync:** [Syncthing](https://syncthing.net/) (Host oder Compose-Profil)
 - **Frontend:** Vanilla JS + [Tailwind CSS](https://tailwindcss.com/) (CDN)
 - **Share:** separates Hono-Paket in [`share/`](share/) (SQLite, unguessable Links, Reverse-Proxy für öffentliches HTTPS)
@@ -258,6 +322,9 @@ MIT
 
 # R.O.S.T.
 
+[![CI](https://github.com/elpatron68/rezepti/actions/workflows/ci.yml/badge.svg)](https://github.com/elpatron68/rezepti/actions/workflows/ci.yml)
+[![Deploy R.O.S.T.](https://github.com/elpatron68/rezepti/actions/workflows/deploy-rost.yml/badge.svg)](https://github.com/elpatron68/rezepti/actions/workflows/deploy-rost.yml)
+[![Deploy Share](https://github.com/elpatron68/rezepti/actions/workflows/deploy-share.yml/badge.svg)](https://github.com/elpatron68/rezepti/actions/workflows/deploy-share.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
@@ -487,6 +554,36 @@ docker compose up -d --build
 
 Terminate public HTTPS with a reverse proxy (often on a dedicated proxy LXC; not part of this repo) → `http://<share-host>:3080`. `SHARE_PUBLIC_BASE_URL` is what users bookmark/copy.
 
+## CI/CD
+
+Two **separate deployment targets** (own workflows, own LXCs):
+
+| Workflow | Target | Auto on `main` | Manual |
+|----------|--------|----------------|--------|
+| [`ci.yml`](.github/workflows/ci.yml) | Typecheck root + `share/` | Push / PR | — |
+| [`deploy-rost.yml`](.github/workflows/deploy-rost.yml) | R.O.S.T. LXC | Changes outside `share/` | `workflow_dispatch` |
+| [`deploy-share.yml`](.github/workflows/deploy-share.yml) | Share LXC | Changes under `share/` | `workflow_dispatch` |
+
+Both deploys use **WireGuard** → SSH → update script. Shared concurrency group `deploy-wireguard` (one WG peer key).
+
+### Secrets
+
+| Secret | Content |
+|--------|---------|
+| `WG_CONFIG` | Full `wg-quick` client config |
+| `DEPLOY_SSH_KEY` | SSH private key (pubkey on **both** LXCs) |
+
+### Variables
+
+| Variable | Example | Purpose |
+|----------|---------|---------|
+| `ROST_SSH_HOST` | `root@10.0.0.12` | R.O.S.T. SSH target |
+| `SHARE_SSH_HOST` | `root@10.0.0.13` | Share-app SSH target |
+| `ROST_DIR` | `/opt/apps/rost` | Repo path on R.O.S.T. LXC (optional) |
+| `SHARE_DIR` | `/opt/apps/rezepti-share` | Repo path on share LXC (optional) |
+| `ROST_PING_HOST` / `SHARE_PING_HOST` | `10.0.0.12` / `10.0.0.13` | Per-target ping (optional) |
+| `WG_PING_HOSTS` | `10.0.0.12,10.0.0.13` | Fallback ping (optional) |
+
 ## Tech Stack
 
 - **Runtime:** Node.js + TypeScript (ESM)
@@ -497,7 +594,8 @@ Terminate public HTTPS with a reverse proxy (often on a dedicated proxy LXC; not
 - **HTML parsing:** [cheerio](https://cheerio.js.org/)
 - **Validation:** [Zod](https://zod.dev/)
 - **Export:** Markdown + YAML frontmatter in Obsidian
-- **Network:** [Tailscale Serve](https://tailscale.com/kb/1312/serve) (Docker sidecar)
+- **Network:** [Tailscale Serve](https://tailscale.com/kb/1312/serve) (Docker sidecar for app access)
+- **CI/CD network:** WireGuard tunnel from GitHub Actions into the internal network
 - **Vault sync:** [Syncthing](https://syncthing.net/) (host or Compose profile)
 - **Frontend:** Vanilla JS + [Tailwind CSS](https://tailwindcss.com/) (CDN)
 - **Share:** separate Hono package in [`share/`](share/) (SQLite, unguessable links, reverse proxy for public HTTPS)
