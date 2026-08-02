@@ -1,5 +1,13 @@
 # R.O.S.T.
 
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![Hono](https://img.shields.io/badge/Hono-E36002?logo=hono&logoColor=white)](https://hono.dev/)
+[![Obsidian](https://img.shields.io/badge/Obsidian-7C3AED?logo=obsidian&logoColor=white)](https://obsidian.md/)
+[![Tailscale](https://img.shields.io/badge/Tailscale-Serve-242424?logo=tailscale&logoColor=white)](https://tailscale.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](#lizenz)
+
 **Rezepti-Obsidian-Synchthing-Tailscale**
 
 Rezepte aus dem Netz — direkt nach Obsidian.
@@ -249,6 +257,14 @@ MIT
 # English
 
 # R.O.S.T.
+
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![Hono](https://img.shields.io/badge/Hono-E36002?logo=hono&logoColor=white)](https://hono.dev/)
+[![Obsidian](https://img.shields.io/badge/Obsidian-7C3AED?logo=obsidian&logoColor=white)](https://obsidian.md/)
+[![Tailscale](https://img.shields.io/badge/Tailscale-Serve-242424?logo=tailscale&logoColor=white)](https://tailscale.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](#license)
 
 **Rezepti-Obsidian-Synchthing-Tailscale**
 
