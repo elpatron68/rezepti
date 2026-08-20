@@ -11,8 +11,9 @@ import {
 } from "./processors/llm.js";
 import { transcribeAudio } from "./processors/whisper.js";
 import { createRecipeNote } from "./obsidian.js";
+import { publishRecipeShare } from "./share.js";
 import { createTempDir, cleanupTempDir } from "./temp.js";
-import { config } from "./config.js";
+import { config, isShareConfigured } from "./config.js";
 import type {
   ContentBundle,
   PipelineEvent,
@@ -108,7 +109,37 @@ export async function processURL(
       data: recipe,
     });
 
-    // Step 4: Export to Obsidian (if configured)
+    // Step 4: Create share link (if configured), then export to Obsidian
+    let shareUrl: string | undefined;
+    if (isShareConfigured()) {
+      await emit(onEvent, {
+        stage: "exporting",
+        message: t(locale, "pipeline.creatingShare"),
+      });
+      try {
+        shareUrl = await publishRecipeShare(
+          recipe,
+          classified.url,
+          locale
+        );
+        await emit(onEvent, {
+          stage: "exporting",
+          message: t(locale, "pipeline.shareCreated"),
+          data: { url: shareUrl },
+        });
+      } catch (shareErr) {
+        const shareMessage =
+          shareErr instanceof Error
+            ? shareErr.message
+            : t(locale, "pipeline.shareFailed");
+        await emit(onEvent, {
+          stage: "exporting",
+          message: t(locale, "pipeline.shareFailed"),
+          data: { error: shareMessage },
+        });
+      }
+    }
+
     let obsidianUrl: string | undefined;
     if (config.obsidian.vaultPath) {
       await emit(onEvent, {
@@ -119,7 +150,8 @@ export async function processURL(
         recipe,
         classified.url,
         locale,
-        transcript
+        transcript,
+        shareUrl
       );
       await emit(onEvent, {
         stage: "exporting",
@@ -131,10 +163,10 @@ export async function processURL(
     await emit(onEvent, {
       stage: "done",
       message: t(locale, "pipeline.done"),
-      data: { recipe, obsidianUrl },
+      data: { recipe, obsidianUrl, shareUrl },
     });
 
-    return { success: true, recipe, obsidianUrl };
+    return { success: true, recipe, obsidianUrl, shareUrl };
   } catch (error) {
     const message =
       error instanceof Error

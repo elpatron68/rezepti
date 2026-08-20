@@ -41,7 +41,7 @@ flowchart TD
     Proxy -.-> Sources
     ROST -->|schreibt .md| Vault
     Vault -.->|optional| Sync
-    BrowserTS -->|"Teilen"| ROST
+    BrowserTS -->|"Extraktion (+ Auto-Share)"| ROST
     ROST -->|"POST /api/recipes<br/>intern + Bearer"| Share
     Share --> DB
     BrowserPub --> Nginx
@@ -107,7 +107,7 @@ TS_AUTHKEY=tskey-auth-...
 TS_HOSTNAME=rezepti
 # Optional auf VPS, wenn YouTube die Server-IP blockiert:
 # YTDLP_PROXY=socks5://user:pass@proxy-host:1080
-# Optional öffentliches Teilen (Share-App auf anderem LXC):
+# Optional öffentliches Teilen (Share-App auf anderem LXC; Auto-Link beim Export):
 # SHARE_APP_URL=http://10.0.0.x:3080
 # SHARE_API_TOKEN=langes-gemeinsames-secret
 ```
@@ -207,14 +207,14 @@ flowchart LR
     DB["SQLite<br/>Volume"]
     Proxy["Reverse-Proxy<br/>z.B. OpenResty/Nginx"]
 
-    UserTS -->|"Teilen im UI"| Rost
+    UserTS -->|"Extraktion (+ Auto-Share)"| Rost
     Rost -->|"POST /api/recipes<br/>Bearer Token<br/>intern"| Share
     Share --> DB
     UserPub -->|"https://…/r/id"| Proxy
     Proxy -->|proxy_pass| Share
 ```
 
-Ablauf: Im Tailnet „Teilen“ → R.O.S.T. proxied `POST /api/share` serverseitig an die Share-App → öffentliche URL (`SHARE_PUBLIC_BASE_URL/r/{id}`) erscheint im UI. Öffentliche Leser brauchen keinen Tailnet-Zugang.
+Ablauf: Nach erfolgreicher Extraktion erstellt R.O.S.T. automatisch einen Share-Link (wenn konfiguriert), schreibt ihn ins Obsidian-Markdown und zeigt ihn im UI. Manuelles „Teilen“ bleibt als Fallback. Öffentliche Leser brauchen keinen Tailnet-Zugang.
 
 In der R.O.S.T.-`.env`:
 
@@ -363,7 +363,7 @@ flowchart TD
     Proxy -.-> Sources
     ROST -->|writes .md| Vault
     Vault -.->|optional| Sync
-    BrowserTS -->|"Share"| ROST
+    BrowserTS -->|"Extract (+ auto-share)"| ROST
     ROST -->|"POST /api/recipes<br/>internal + Bearer"| Share
     Share --> DB
     BrowserPub --> Nginx
@@ -429,7 +429,7 @@ TS_AUTHKEY=tskey-auth-...
 TS_HOSTNAME=rezepti
 # Optional on a VPS when YouTube blocks the server IP:
 # YTDLP_PROXY=socks5://user:pass@proxy-host:1080
-# Optional public sharing (share app on another LXC):
+# Optional public sharing (share app on another LXC; auto-link on export):
 # SHARE_APP_URL=http://10.0.0.x:3080
 # SHARE_API_TOKEN=long-shared-secret
 ```
@@ -525,14 +525,14 @@ flowchart LR
     DB["SQLite<br/>volume"]
     Proxy["Reverse proxy<br/>e.g. OpenResty/Nginx"]
 
-    UserTS -->|"Share in UI"| Rost
+    UserTS -->|"Extract (+ auto-share)"| Rost
     Rost -->|"POST /api/recipes<br/>Bearer token<br/>internal"| Share
     Share --> DB
     UserPub -->|"https://…/r/id"| Proxy
     Proxy -->|proxy_pass| Share
 ```
 
-Flow: In the tailnet, use “Share” → R.O.S.T. proxies `POST /api/share` server-side to the share app → a public URL (`SHARE_PUBLIC_BASE_URL/r/{id}`) appears in the UI. Public readers do not need Tailnet access.
+Flow: After a successful extraction, R.O.S.T. automatically creates a share link (when configured), writes it into the Obsidian Markdown, and shows it in the UI. Manual “Share” remains as a fallback. Public readers do not need Tailnet access.
 
 Set in R.O.S.T. `.env`:
 

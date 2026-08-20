@@ -5,6 +5,7 @@ import { join, extname } from "node:path";
 import { config, isShareConfigured } from "./config.js";
 import { processURL } from "./pipeline.js";
 import { ensureVault, isVaultReady } from "./obsidian.js";
+import { publishRecipeShare } from "./share.js";
 import { isSyncthingUiReachable } from "./syncthing.js";
 import { resolveLocale, t } from "./i18n.js";
 import { RecipeDataSchema, type PipelineEvent } from "./types.js";
@@ -124,46 +125,11 @@ app.post("/api/share", async (c) => {
   }
 
   try {
-    const res = await fetch(`${config.share.appUrl}/api/recipes`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${config.share.apiToken}`,
-      },
-      body: JSON.stringify(parsed.data),
-    });
-
-    const text = await res.text();
-    let data: unknown;
-    try {
-      data = JSON.parse(text) as unknown;
-    } catch {
-      data = { error: text || "Share app returned non-JSON" };
-    }
-
-    if (!res.ok) {
-      const message =
-        typeof data === "object" &&
-        data !== null &&
-        "error" in data &&
-        typeof (data as { error: unknown }).error === "string"
-          ? (data as { error: string }).error
-          : `Share app error (${res.status})`;
-      return c.json({ error: message }, 502);
-    }
-
-    const url =
-      typeof data === "object" &&
-      data !== null &&
-      "url" in data &&
-      typeof (data as { url: unknown }).url === "string"
-        ? (data as { url: string }).url
-        : null;
-
-    if (!url) {
-      return c.json({ error: "Share app did not return a URL" }, 502);
-    }
-
+    const url = await publishRecipeShare(
+      parsed.data.recipe,
+      parsed.data.sourceUrl,
+      parsed.data.locale ?? "en"
+    );
     return c.json({ url });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Share request failed";

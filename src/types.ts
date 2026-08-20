@@ -85,5 +85,6 @@ export interface PipelineResult {
   success: boolean;
   recipe?: RecipeData;
   obsidianUrl?: string;
+  shareUrl?: string;
   error?: string;
 }

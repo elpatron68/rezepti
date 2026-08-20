@@ -454,9 +454,9 @@
     function updateShareButtonVisibility() {
       const shareBtn = document.getElementById('share-btn');
       if (!shareBtn) return;
-      if (shareEnabled && lastRecipe) {
+      if (shareEnabled && lastRecipe && !lastShareUrl) {
         shareBtn.classList.remove('hidden');
-      } else if (!shareEnabled) {
+      } else if (!shareEnabled || lastShareUrl) {
         shareBtn.classList.add('hidden');
       }
     }
@@ -696,16 +696,28 @@
         obsidianLink.classList.add('hidden');
       }
 
-      // Share
+      // Share — auto-created during export when configured
       const shareBtn = document.getElementById('share-btn');
       const shareResult = document.getElementById('share-result');
-      document.getElementById('share-feedback').textContent = '';
-      shareResult.classList.add('hidden');
-      if (shareEnabled) {
-        shareBtn.classList.remove('hidden');
-        shareBtn.disabled = false;
-      } else {
+      const feedback = document.getElementById('share-feedback');
+      feedback.textContent = '';
+      if (data.shareUrl) {
+        lastShareUrl = data.shareUrl;
+        const shareUrlEl = document.getElementById('share-url');
+        shareUrlEl.href = data.shareUrl;
+        shareUrlEl.textContent = data.shareUrl;
+        shareResult.classList.remove('hidden');
         shareBtn.classList.add('hidden');
+        feedback.textContent = t('shareCreated');
+      } else {
+        lastShareUrl = '';
+        shareResult.classList.add('hidden');
+        if (shareEnabled) {
+          shareBtn.classList.remove('hidden');
+          shareBtn.disabled = false;
+        } else {
+          shareBtn.classList.add('hidden');
+        }
       }
     }
   </script>

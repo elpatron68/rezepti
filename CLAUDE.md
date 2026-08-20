@@ -46,7 +46,7 @@ The server (`src/index.ts`) exposes `GET /api/extract?url=...` which streams pro
 
 **Docker:** `Dockerfile` + `docker-compose.yml` run Tailscale (Serve sidecar), Rezepti, and optional Syncthing. Rezepti uses `network_mode: service:tailscale`. Mount `OBSIDIAN_HOST_PATH` at `/vault`.
 
-**Share app:** Separate package in `share/` deployed on another LXC (public HTTPS). R.O.S.T. proxies `POST /api/share` → share app `POST /api/recipes` over the internal network. Public surface is unguessable `/r/{id}` links only (no gallery).
+**Share app:** Separate package in `share/` deployed on another LXC (public HTTPS). After each successful extraction, R.O.S.T. auto-publishes to the share app when `SHARE_APP_URL` + `SHARE_API_TOKEN` are set and writes the public URL into the Obsidian note (frontmatter + end section). Manual `POST /api/share` remains available as fallback. Public surface is unguessable `/r/{id}` links only (no gallery).
 
 ## External CLI Dependencies
 

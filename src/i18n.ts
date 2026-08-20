@@ -8,6 +8,8 @@ export interface ObsidianLabels {
   calories: string;
   photo: string;
   emoji: string;
+  share: string;
+  shareSection: string;
   ingredients: string;
   instructions: string;
   transcript: string;
@@ -24,6 +26,8 @@ const obsidianLabels: Record<Locale, ObsidianLabels> = {
     calories: "Calories",
     photo: "Photo",
     emoji: "Emoji",
+    share: "share",
+    shareSection: "Share",
     ingredients: "Ingredients",
     instructions: "Instructions",
     transcript: "Transcript",
@@ -38,6 +42,8 @@ const obsidianLabels: Record<Locale, ObsidianLabels> = {
     calories: "Kalorien",
     photo: "Foto",
     emoji: "Emoji",
+    share: "share",
+    shareSection: "Teilen",
     ingredients: "Zutaten",
     instructions: "Zubereitung",
     transcript: "Transkript",
@@ -57,6 +63,9 @@ const messages: Record<Locale, Record<string, string>> = {
     "pipeline.recipeExtracted": "Recipe extracted: {name}",
     "pipeline.exportingToObsidian": "Exporting recipe to Obsidian...",
     "pipeline.obsidianNoteCreated": "Obsidian note created!",
+    "pipeline.creatingShare": "Creating share link...",
+    "pipeline.shareCreated": "Share link created!",
+    "pipeline.shareFailed": "Share link could not be created (recipe was still saved).",
     "pipeline.done": "Done!",
     "pipeline.extractingFromText": "Extracting recipe from text...",
     "pipeline.transcribingAudio": "Transcribing audio (Whisper)...",
@@ -78,6 +87,9 @@ const messages: Record<Locale, Record<string, string>> = {
     "pipeline.recipeExtracted": "Rezept extrahiert: {name}",
     "pipeline.exportingToObsidian": "Rezept wird nach Obsidian exportiert...",
     "pipeline.obsidianNoteCreated": "Obsidian-Notiz erstellt!",
+    "pipeline.creatingShare": "Share-Link wird erstellt...",
+    "pipeline.shareCreated": "Share-Link erstellt!",
+    "pipeline.shareFailed": "Share-Link konnte nicht erstellt werden (Rezept wurde trotzdem gespeichert).",
     "pipeline.done": "Fertig!",
     "pipeline.extractingFromText": "Rezept wird aus Text extrahiert...",
     "pipeline.transcribingAudio": "Audio wird transkribiert (Whisper)...",

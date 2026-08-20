@@ -78,7 +78,8 @@ function buildMarkdown(
   recipe: RecipeData,
   sourceUrl: string,
   locale: Locale,
-  transcript?: string
+  transcript?: string,
+  shareUrl?: string
 ): string {
   const labels = getObsidianLabels(locale);
   const lines: string[] = ["---"];
@@ -103,6 +104,9 @@ function buildMarkdown(
   }
   if (recipe.emoji) {
     lines.push(`${labels.emoji}: ${yamlEscape(recipe.emoji)}`);
+  }
+  if (shareUrl) {
+    lines.push(`${labels.share}: ${yamlEscape(shareUrl)}`);
   }
 
   lines.push("---", "");
@@ -134,6 +138,11 @@ function buildMarkdown(
     }
   }
 
+  if (shareUrl) {
+    lines.push(`## ${labels.shareSection}`, "");
+    lines.push(shareUrl, "");
+  }
+
   return lines.join("\n");
 }
 
@@ -145,7 +154,8 @@ export async function createRecipeNote(
   recipe: RecipeData,
   sourceUrl: string,
   locale: Locale = "en",
-  transcript?: string
+  transcript?: string,
+  shareUrl?: string
 ): Promise<string> {
   const recipesDir = await ensureVault();
   const baseName = sanitizeFilename(recipe.name, locale);
@@ -162,7 +172,13 @@ export async function createRecipeNote(
     // File does not exist — use base name
   }
 
-  const markdown = buildMarkdown(recipe, sourceUrl, locale, transcript);
+  const markdown = buildMarkdown(
+    recipe,
+    sourceUrl,
+    locale,
+    transcript,
+    shareUrl
+  );
   await writeFile(filePath, markdown, "utf-8");
 
   return `obsidian://open?path=${encodeURIComponent(filePath)}`;
