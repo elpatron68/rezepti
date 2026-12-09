@@ -30,8 +30,8 @@ services:
       - tailscale
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-google/gemini-2.5-flash}
-      OPENROUTER_VISION_MODEL: ${OPENROUTER_VISION_MODEL:-google/gemini-2.5-flash}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-google/gemini-3.5-flash-lite}
+      OPENROUTER_VISION_MODEL: ${OPENROUTER_VISION_MODEL:-google/gemini-3.5-flash-lite}
       OBSIDIAN_VAULT_PATH: /vault
       OBSIDIAN_RECIPES_FOLDER: ${OBSIDIAN_RECIPES_FOLDER:-Rezepte}
       YTDLP_PROXY: ${YTDLP_PROXY:-}

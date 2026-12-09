@@ -154,8 +154,8 @@ cp .env.example .env
 
 ```env
 OPENROUTER_API_KEY=sk-or-v1-...
-OPENROUTER_MODEL=google/gemini-2.5-flash
-OPENROUTER_VISION_MODEL=google/gemini-2.5-flash
+OPENROUTER_MODEL=google/gemini-3.5-flash-lite
+OPENROUTER_VISION_MODEL=google/gemini-3.5-flash-lite
 
 OBSIDIAN_VAULT_PATH=/pfad/zum/vault
 OBSIDIAN_RECIPES_FOLDER=Rezepte
@@ -300,7 +300,7 @@ Voraussetzungen je LXC: Git-Clone, `.env`, Docker, Deploy-Pubkey in `authorized_
 
 - **Runtime:** Node.js + TypeScript (ESM)
 - **Server:** [Hono](https://hono.dev/)
-- **LLM:** [OpenRouter](https://openrouter.ai/) (Default: `google/gemini-2.5-flash`)
+- **LLM:** [OpenRouter](https://openrouter.ai/) (Default: `google/gemini-3.5-flash-lite`)
 - **Download:** [yt-dlp](https://github.com/yt-dlp/yt-dlp) + [ffmpeg](https://ffmpeg.org/) (optional `YTDLP_PROXY` für VPS)
 - **Transkription:** [whisper-cpp](https://github.com/ggerganov/whisper.cpp) (optional)
 - **HTML-Parsing:** [cheerio](https://cheerio.js.org/)
@@ -476,8 +476,8 @@ Edit `.env`:
 
 ```env
 OPENROUTER_API_KEY=sk-or-v1-...
-OPENROUTER_MODEL=google/gemini-2.5-flash
-OPENROUTER_VISION_MODEL=google/gemini-2.5-flash
+OPENROUTER_MODEL=google/gemini-3.5-flash-lite
+OPENROUTER_VISION_MODEL=google/gemini-3.5-flash-lite
 
 OBSIDIAN_VAULT_PATH=/path/to/vault
 OBSIDIAN_RECIPES_FOLDER=Rezepte
@@ -588,7 +588,7 @@ Both deploys use **WireGuard**. R.O.S.T.: SSH + `git pull` in the monorepo. Shar
 
 - **Runtime:** Node.js + TypeScript (ESM)
 - **Server:** [Hono](https://hono.dev/)
-- **LLM:** [OpenRouter](https://openrouter.ai/) (default: `google/gemini-2.5-flash`)
+- **LLM:** [OpenRouter](https://openrouter.ai/) (default: `google/gemini-3.5-flash-lite`)
 - **Download:** [yt-dlp](https://github.com/yt-dlp/yt-dlp) + [ffmpeg](https://ffmpeg.org/) (optional `YTDLP_PROXY` für VPS)
 - **Transcription:** [whisper-cpp](https://github.com/ggerganov/whisper.cpp) (optional)
 - **HTML parsing:** [cheerio](https://cheerio.js.org/)

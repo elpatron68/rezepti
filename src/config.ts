@@ -1,7 +1,7 @@
 import "dotenv/config";
 
 const openrouterModel =
-  process.env.OPENROUTER_MODEL || "google/gemini-2.5-flash";
+  process.env.OPENROUTER_MODEL || "google/gemini-3.5-flash-lite";
 
 export const config = {
   obsidian: {
