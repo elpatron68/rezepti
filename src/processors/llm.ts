@@ -154,7 +154,10 @@ async function chatCompletion(
       model,
       messages,
       temperature: 0.3,
-      max_tokens: 4096,
+      max_tokens: 8192,
+      // Gemini 3.x models reason by default; keep it cheap so reasoning
+      // tokens don't eat the output budget and truncate the JSON.
+      reasoning: { effort: "low", exclude: true },
       response_format: {
         type: "json_schema",
         json_schema: buildRecipeJsonSchema(locale),

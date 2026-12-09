@@ -56,7 +56,7 @@ Whisper model path: `WHISPER_MODEL_PATH` or `~/.cache/whisper-cpp/models/ggml-la
 
 ## Configuration
 
-Copy `.env.example` to `.env`. Required: `OPENROUTER_API_KEY`, `TS_AUTHKEY` (for Docker). For local runs also `OBSIDIAN_VAULT_PATH`; for Docker use `OBSIDIAN_HOST_PATH`. Optional `YTDLP_PROXY` for yt-dlp on blocked VPS IPs. Default model: `google/gemini-2.5-flash`. Optional sharing: `SHARE_APP_URL` + `SHARE_API_TOKEN` (same token as `share/.env`).
+Copy `.env.example` to `.env`. Required: `OPENROUTER_API_KEY`, `TS_AUTHKEY` (for Docker). For local runs also `OBSIDIAN_VAULT_PATH`; for Docker use `OBSIDIAN_HOST_PATH`. Optional `YTDLP_PROXY` for yt-dlp on blocked VPS IPs. Default model: `google/gemini-3.5-flash-lite`. Optional sharing: `SHARE_APP_URL` + `SHARE_API_TOKEN` (same token as `share/.env`).
 
 ## Conventions
 
